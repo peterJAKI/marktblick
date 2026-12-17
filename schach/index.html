@@ -25,6 +25,8 @@ button,select{font:inherit}
 header{grid-area:head;padding:6px 0 0;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;color:var(--gold)}
 #status{font-size:17px;color:var(--soft)}
+#ende2{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--gold);background:transparent;color:var(--gold);font:600 15px Lexend,sans-serif;cursor:pointer}
+#ende2:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </style>
 
 <style>
@@ -58,7 +60,7 @@ main{--bs:min(100vw - 32px,100dvh - 230px);max-width:1600px;margin:0 auto;paddin
 @keyframes run{from{background-position:-40% 0}to{background-position:140% 0}}
 </style>
 <main>
-<header><h1>Peters Schach</h1><div id="status" aria-live="polite">Engine lädt …</div></header>
+<header><h1>Peters Schach</h1><div id="status" aria-live="polite">Engine lädt …</div><button id="ende2">⏻ Speichern &amp; beenden</button></header>
 <div class="left">
 <div class="cap" id="capTop" aria-label="Geschlagene Figuren oben"></div>
 <div id="board" role="grid" aria-label="Schachbrett"></div>
@@ -303,6 +305,8 @@ load();draw();startEngine();tabZahl();if(startMode==='r')setMode('r');
  $('diag').textContent=`Speicher: ${lsOk&&db?'funktioniert ✓':'gestört ✗'} · ${pers?'dauerhaft ✓':'nicht dauerhaft'} · ${app?'läuft als App ✓':'läuft im Browser'} · ${solved.length} Rätsel gelöst${wieder?' (wiederhergestellt)':''}`})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){save();if(mode==='r')pzSave()}});
 addEventListener('pagehide',()=>{save();if(mode==='r')pzSave()});
+$('ende2').onclick=()=>{save();pzSave();$('ende2').textContent='✓ Gespeichert';setTimeout(()=>{try{window.close()}catch(e){}},400);
+ setTimeout(()=>{$('ende2').textContent='⏻ Speichern & beenden';$('status').textContent='Alles gespeichert ✓ – zum Schließen die Zurück-Taste drücken'},1200)};
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').hidden=false});
 $('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('install').hidden=true};
 addEventListener('appinstalled',()=>{$('install').hidden=true});
