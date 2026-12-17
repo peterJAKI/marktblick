@@ -82,6 +82,7 @@ label select{width:100%}
 .evb{position:relative;height:16px;border-radius:8px;background:#17110c;overflow:hidden;margin:7px 0 4px;border:1px solid #f5c54266}.evb i{display:block;height:100%;width:50%;background:#fffaf0;transition:width .4s}.evb::after{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #f5c542}
 #board{position:relative}#pfeil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #gedBtn.on,#sprBtn.on{background:#1f8f95}
+#knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#knoepfe button{min-height:44px;padding:0 6px;font-size:14px;line-height:1.15}#knoepfe button[hidden]{display:none}#uebEnde,#install{grid-column:1/-1}
 #anaDlg{width:min(720px,96vw);max-height:92vh}#anaInhalt{max-height:74vh;overflow:auto}
 .anaKopf{display:flex;gap:16px;align-items:center}.anaKopf b{font:700 52px/1 Lexend,sans-serif;color:var(--gold)}.anaKopf strong{color:#fff}
 .noten{color:var(--soft)}#anaInhalt h3{color:var(--gold);margin:16px 0 8px;font-size:18px}
@@ -149,20 +150,20 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 </div>
 <div id="uhren" hidden><div class="uhr" id="uC"><span>Computer</span><b id="uCt">0:00</b></div><div class="uhr" id="uM"><span>Du</span><b id="uMt">0:00</b></div></div>
 <div id="denk" hidden><h3 id="dKopf">🧠 So denkt der Computer</h3><div class="evb"><i id="dBar"></i></div><p id="dWert">Noch keine Gedanken.</p><p id="dPlan"></p></div>
-<div class="bar">
+<div class="bar" id="knoepfe">
 <button class="main" id="neu">Neues Spiel</button>
 <button id="zur">↶ Zurück</button>
 <button id="tipp">Tipp</button>
+<button id="anaBtn">📊 Analysieren</button>
+<button id="gedBtn">🧠 Gedanken</button>
+<button id="sprBtn">🗣 Sprache</button>
+<button id="merken">💾 Merken</button>
+<button id="partien">📂 Meine Partien</button>
+<button id="aufbau">✎ Stellung</button>
 <button id="dreh">Brett drehen</button>
 <button id="voll">⛶ Vollbild</button>
 <button id="ton">🔊 Ton an</button>
-<button id="gedBtn">🧠 Gedanken</button>
-<button id="sprBtn">🗣 Sprache</button>
-<button id="anaBtn">📊 Partie analysieren</button>
 <button class="main" id="uebEnde" hidden>↩ Zurück zur Partie</button>
-<button id="merken">💾 Partie merken</button>
-<button id="partien">📂 Meine Partien</button>
-<button id="aufbau">✎ Stellung aufbauen</button>
 <button class="main" id="install" hidden>📲 App installieren</button>
 </div>
 <div id="sprBox" hidden><label>Stimme<select id="stimme"></select></label><button id="probe">▶ Probehören</button></div>
