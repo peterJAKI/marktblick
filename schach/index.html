@@ -81,7 +81,8 @@ label select{width:100%}
 #denk h3{margin:0;font-size:15px;color:var(--gold);font-weight:600}#denk p{margin:3px 0;font-size:15px}
 .evb{position:relative;height:16px;border-radius:8px;background:#17110c;overflow:hidden;margin:7px 0 4px;border:1px solid #f5c54266}.evb i{display:block;height:100%;width:50%;background:#fffaf0;transition:width .4s}.evb::after{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #f5c542}
 #board{position:relative}#pfeil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-#gedBtn.on{background:#1f8f95}
+#gedBtn.on,#sprBtn.on{background:#1f8f95}
+#sprBox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:10px}#sprBox[hidden]{display:none}#sprBox select{min-height:46px;border-radius:10px;border:0;background:var(--panel);color:#fff;padding:0 10px;font-size:15px;width:100%}#probe{min-height:46px;padding:0 14px;border-radius:10px;border:0;background:var(--panel);color:#fff;cursor:pointer}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.opts label{flex:none}.opts select{padding:0 8px;font-size:15px}
 #uhren{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .uhr{background:var(--panel);border-radius:12px;padding:8px 14px;display:flex;flex-direction:column;transition:background .2s}
@@ -142,9 +143,11 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <button id="voll">⛶ Vollbild</button>
 <button id="ton">🔊 Ton an</button>
 <button id="gedBtn">🧠 Gedanken</button>
+<button id="sprBtn">🗣 Sprache</button>
 <button id="aufbau">✎ Stellung aufbauen</button>
 <button class="main" id="install" hidden>📲 App installieren</button>
 </div>
+<div id="sprBox" hidden><label>Stimme<select id="stimme"></select></label><button id="probe">▶ Probehören</button></div>
 <div id="moves">Noch keine Züge.</div>
 </div>
 <div id="edit" hidden>
@@ -173,6 +176,7 @@ const game=new Chess();
 let tonAn=true,ac=null;
 const PZ=[[1,"7k/6pp/brB5/8/4B3/8/3R1PPP/6K1 w - - 0 1",["d2d8"]],[1,"1k4B1/p1p1R3/8/3B3P/4PPP1/5K2/8/8 w - - 0 1",["e7e8"]],[1,"5k1N/4p1p1/1rP5/8/3R4/R5P1/5K2/8 w - - 0 1",["d4d8"]],[1,"4k3/4pp2/8/2N5/6P1/1R4K1/8/5Q2 w - - 0 1",["b3b8"]],[1,"k7/p3B3/1p6/6N1/5N2/PP5Q/1K6/8 w - - 0 1",["h3c8"]],[1,"4k3/4pp2/R7/6P1/2Q2P1P/6K1/8/8 w - - 0 1",["c4c8"]],[1,"4k3/3ppp2/8/2Q5/8/8/2P5/1K6 w - - 0 1",["c5c8"]],[1,"3k2b1/2pp4/8/BQ2Q3/1P6/K7/8/8 w - - 0 1",["b5b8"]],[1,"6k1/3R2pp/2R5/8/P7/K2p4/8/8 w - - 0 1",["c6c8"]],[1,"6k1/5ppp/4R3/8/8/8/3BK3/8 w - - 0 1",["e6e8"]],[1,"6k1/5ppp/8/8/2R4R/6r1/4P3/3K4 w - - 0 1",["c4c8"]],[1,"2k5/1ppp4/8/8/3B4/8/1K6/7Q w - - 0 1",["h1h8"]],[2,"4k3/4p3/2N5/2R5/3Q4/4K3/8/8 w - - 0 1",["c5f5","e7e6","d4d8"]],[2,"k7/pp6/8/8/P6b/K7/6Q1/8 w - - 0 1",["g2g8","h4d8","g8d8"]],[2,"8/k7/1p6/6R1/8/3N4/PP3R2/K7 w - - 0 1",["f2f7","a7b8","g5g8"]],[2,"k7/1p5Q/8/8/5B2/8/5P1P/6K1 w - - 0 1",["h7c7","a8a7","c7a5"]],[2,"1k6/2p5/8/6R1/8/4Q3/K7/4N3 w - - 0 1",["g5b5","b8c8","e3e8"]],[2,"8/k7/pp6/1BQ5/4PPP1/5K2/8/8 w - - 0 1",["c5c7","a7a8","b5c6"]],[2,"1k5B/pp6/4P3/4nR2/8/5P2/5K2/8 w - - 0 1",["h8e5","b8c8","f5f8"]],[2,"q2q4/5B1k/4Q1pp/8/8/8/r3PP2/5K2 w - - 0 1",["e6g6","h7h8","g6h6"]],[2,"2rk4/3P2R1/8/8/2PPP3/1Q1K4/2R5/8 w - - 0 1",["b3b6","c8c7","b6f6"]],[2,"3QR3/6k1/4Rp1r/6p1/8/6Pn/7K/8 w - - 0 1",["e8g8","g7h7","e6e7"]],[2,"k7/1p2R3/p7/B5p1/3p4/8/K7/2N5 w - - 0 1",["a5b6","a8b8","e7e8"]],[2,"2k5/1ppp4/8/8/1P1Pr1P1/2K5/8/r4R2 w - - 0 1",["f1f8","e4e8","f8e8"]],[3,"8/k7/p7/8/6B1/4P2r/2Q1K3/3B4 w - - 0 1",["c2c7","a7a8","g4h3","a6a5","h3g2"]],[3,"7k/6p1/3RN3/8/8/7K/7N/8 w - - 0 1",["h2f3","h8g8","f3g5","g8h8","d6d8"]],[3,"3kr1n1/8/4p2R/5R2/3P4/Q2K4/7N/8 w - - 0 1",["a3d6","d8c8","f5b5","g8e7","b5b8"]],[3,"3k4/2p1p3/8/2B1R3/1N2P3/1R1K4/8/8 w - - 0 1",["e5e7","d8c8","b4a6","c8d8","b3b8"]],[3,"1k6/pB3n2/1pR5/8/1QPP4/2K2p2/r7/8 w - - 0 1",["b4f8","f7d8","f8d8","b8b7","d8c8"]],[3,"k3B3/p4N2/8/8/2R5/1PPP1R2/2K5/8 w - - 0 1",["f7d6","a7a6","f3f7","a8b8","c4c8"]],[3,"7k/pR5p/8/8/1R6/1P1P4/2K1R3/2n1q3 w - - 0 1",["e2e1","c1e2","e1e2","h8g8","e2e8"]],[3,"k7/p3N3/8/8/2PP4/3K4/7R/8 w - - 0 1",["h2b2","a7a6","e7c6","a6a5","b2b8"]],[3,"7R/6k1/6pp/8/4NPPP/3R2K1/8/8 w - - 0 1",["d3d7","g7h8","e4f6","h6h5","d7h7"]],[3,"1N4kB/7p/8/8/3P4/4K3/1Q6/8 w - - 0 1",["b2f2","h7h6","f2f6","g8h7","f6g7"]]];
 let mode='s',pzI=0,step=0,solved=[],saved=null;
+let sprAn=false,stName='',prevEv=null,zugN=0;
 let denkAn=false,gd=null,sucheFen='',gdT=0,gdQ=[],zeigStart=0,zeigDauer=0,nachBis=0;
 let suche=false,aiGen=0,tc=null,clk={w:0,b:0},flag=null,lastT=performance.now();
 const parseTc=v=>{if(!v||v==='0')return null;const[b,i]=v.split('+').map(Number);return{b,i:i||0}};
@@ -190,8 +194,8 @@ function put(k,v){try{localStorage.setItem(k,v)}catch(e){}idbPut(k,v)}
 function pzSave(){put('ps_raetsel',JSON.stringify({solved,pzI,mode,t:Date.now()}))}
 function tabZahl(){$('tRaetsel').textContent=`★ Rätsel ${solved.length}/${PZ.length}`}
 let startMode='s';try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0;startMode=d.mode||'s'}}catch(e){}
-function save(){if(mode==='r')return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn,tcv:$('zeit').value,denk:denkAn,tcg:tc,clk,flag,t:Date.now()}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;$('zeit').value=d.tcv||'0';denkAn=!!d.denk;tc=d.tcg||null;if(d.clk)clk=d.clk;flag=d.flag||null;if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
+function save(){if(mode==='r')return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn,tcv:$('zeit').value,denk:denkAn,spr:sprAn,stn:stName,tcg:tc,clk,flag,t:Date.now()}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;$('zeit').value=d.tcv||'0';denkAn=!!d.denk;sprAn=!!d.spr;stName=d.stn||'';tc=d.tcg||null;if(d.clk)clk=d.clk;flag=d.flag||null;if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
 
 // Engine
 function startEngine(){
@@ -252,7 +256,7 @@ function status(){
  if(!eng&&!engOk&&!game.game_over()&&mode!=='r'&&!editing)t+=' (einfacher Gegner)';
  $('status').textContent=t;$('think').className=busy?'on':'';
 }
-function over(){if(!game.game_over())return;let t='Remis';if(game.in_checkmate())t=game.turn()===me?'Schachmatt. Der Computer hat gewonnen.':'Schachmatt! Du hast gewonnen! 🏆';else if(game.in_stalemate())t='Patt – unentschieden.';else if(game.in_threefold_repetition())t='Dreifache Wiederholung – unentschieden.';$('etxt').textContent=t;try{$('ende').showModal()}catch(e){}}
+function over(){if(!game.game_over())return;let t='Remis';if(game.in_checkmate())t=game.turn()===me?'Schachmatt. Der Computer hat gewonnen.':'Schachmatt! Du hast gewonnen! 🏆';else if(game.in_stalemate())t='Patt – unentschieden.';else if(game.in_threefold_repetition())t='Dreifache Wiederholung – unentschieden.';$('etxt').textContent=t;sag(t.replace('🏆','').replace('Schachmatt. Der Computer hat gewonnen.','Schachmatt. Diesmal habe ich gewonnen.').replace('Schachmatt! Du hast gewonnen!','Schachmatt! Du hast gewonnen. Gut gespielt!'),true);try{$('ende').showModal()}catch(e){}}
 
 // Züge
 function doMove(m){const r=game.move(m);if(!r)return false;if(tc&&mode==='s'&&!flag)clk[r.color]+=tc.i*1000;last=[r.from,r.to];sel=null;hint=null;save();draw();klang(game.in_checkmate()?'ende':game.in_check()?'schach':r.captured?'schlag':'zug');if(mode!=='r')over();return true}
@@ -280,7 +284,7 @@ function maybeAI(){
  // mit Uhr: wie ein echter Gegner Bedenkzeit verbrauchen
  zeigDauer=0;const ziel=!tc?(denkAn?3000+Math.random()*1000:700+Math.random()*1100):Math.max(500,Math.min(clk[c]*.3,(clk[c]/45+tc.i*500)*(game.history().length<12?.4:1))*(.6+Math.random()*.8));
  if(!tc&&denkAn){zeigStart=t0;zeigDauer=ziel}
- ask(bm=>{const go=()=>{if(tok!==aiGen)return;busy=false;if(zeigDauer&&gdQ.length)gd=gdQ[gdQ.length-1];zeigDauer=0;nachBis=performance.now()+2500;setTimeout(gedanken,2600);if(flag||mode!=='s'){draw();return}if(bm&&bm!=='(none)')doMove({from:bm.slice(0,2),to:bm.slice(2,4),promotion:bm[4]||'q'});else draw()};
+ ask(bm=>{const go=()=>{if(tok!==aiGen)return;busy=false;if(zeigDauer&&gdQ.length)gd=gdQ[gdQ.length-1];zeigDauer=0;nachBis=performance.now()+2500;setTimeout(gedanken,2600);if(flag||mode!=='s'){draw();return}if(bm&&bm!=='(none)'){if(doMove({from:bm.slice(0,2),to:bm.slice(2,4),promotion:bm[4]||'q'}))sprichZug()}else draw()};
   const w=ziel-(performance.now()-t0);if(w>0)setTimeout(go,w);else go()});
 }
 function promo(col){return new Promise(res=>{const d=$('pd');$('pbtn').innerHTML=['q','r','b','n'].map(t=>`<button data-t="${t}" class="p${col}">${G[t]}</button>`).join('');$('pbtn').onclick=e=>{const t=e.target.closest('button');if(t){d.close();res(t.dataset.t)}};try{d.showModal()}catch(e){res('q')}})}
@@ -296,7 +300,7 @@ $('board').addEventListener('click',async e=>{
 
 // Knöpfe
 function abbruch(){aiGen++;if(suche&&eng&&engOk){skip++;eng.postMessage('stop')}busy=false;cb=null}
-function uhrReset(){aiGen++;tc=parseTc($('zeit').value);clk={w:tc?tc.b*1000:0,b:tc?tc.b*1000:0};flag=null;lastT=performance.now()}
+function uhrReset(){aiGen++;prevEv=null;zugN=0;tc=parseTc($('zeit').value);clk={w:tc?tc.b*1000:0,b:tc?tc.b*1000:0};flag=null;lastT=performance.now()}
 function newGame(){abbruch();uhrReset();game.reset();me=$('farbe').value;flip=me==='b';last=sel=hint=null;cb=null;busy=false;if(eng&&engOk)eng.postMessage('ucinewgame');save();draw();maybeAI()}
 $('neu').onclick=newGame;$('enew').onclick=()=>{$('ende').close();newGame()};$('eclose').onclick=()=>$('ende').close();
 $('zur').onclick=()=>{if(flag||!game.history().length)return;if(busy)abbruch();game.undo();if(game.turn()!==me)game.undo();const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;sel=hint=null;save();draw()};
@@ -307,9 +311,9 @@ const pm=t=>$('pzMsg').textContent=t;
 function pzList(){const g=[1,2,3].map(n=>`<h3>Matt in ${n}</h3><div class="g">`+PZ.map((p,i)=>p[0]===n?`<button data-i="${i}" class="${i===pzI?'cur':''} ${solved.includes(i)?'ok':''}">${i+1}</button>`:'').join('')+'</div>').join('');tabZahl();$('pzList').innerHTML=g+`<p style="color:var(--soft);font-size:14px">${solved.length} von ${PZ.length} gelöst</p>`}
 function pzLoad(i){pzI=(i+PZ.length)%PZ.length;const p=PZ[pzI];game.load(p[1]);step=0;last=sel=hint=null;busy=false;me=game.turn();flip=me==='b';$('pzHead').textContent=`Rätsel ${pzI+1} · Matt in ${p[0]}`;pm((me==='w'?'Weiß':'Schwarz')+` zieht und setzt matt in ${p[0]} Zug${p[0]>1?'en':''}.`);pzSave();pzList();draw()}
 function pzCheck(u){const L=PZ[pzI][2];
- if(game.in_checkmate()){if(!solved.includes(pzI))solved.push(pzI);pzSave();pzList();pm('Gelöst! Super gemacht 🏆');return}
- if(u===L[step]||u===L[step]+'q'&&L[step].length===4){step++;busy=true;pm('Richtig! Der Gegner antwortet …');setTimeout(()=>{const d=L[step];doMove({from:d.slice(0,2),to:d.slice(2,4),promotion:d[4]});step++;busy=false;pm('Gut! Wie geht es weiter?');draw()},650);return}
- busy=true;klang('falsch');pm('Nicht ganz – versuch es nochmal.');setTimeout(()=>{game.undo();const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;busy=false;draw()},700)}
+ if(game.in_checkmate()){if(!solved.includes(pzI))solved.push(pzI);pzSave();pzList();pm('Gelöst! Super gemacht 🏆');sag('Gelöst! Super gemacht!',true);return}
+ if(u===L[step]||u===L[step]+'q'&&L[step].length===4){step++;busy=true;pm('Richtig! Der Gegner antwortet …');sag('Richtig!');setTimeout(()=>{const d=L[step];doMove({from:d.slice(0,2),to:d.slice(2,4),promotion:d[4]});step++;busy=false;pm('Gut! Wie geht es weiter?');draw()},650);return}
+ busy=true;klang('falsch');pm('Nicht ganz – versuch es nochmal.');sag('Nicht ganz. Versuch es nochmal.');setTimeout(()=>{game.undo();const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;busy=false;draw()},700)}
 $('pzList').onclick=e=>{const b=e.target.closest('button');if(b&&!busy)pzLoad(+b.dataset.i)};
 $('pzNext').onclick=()=>{if(!busy)pzLoad(pzI+1)};$('pzNochmal').onclick=()=>{if(!busy)pzLoad(pzI)};
 $('pzTipp').onclick=()=>{if(busy||game.in_checkmate())return;const d=PZ[pzI][2][step];hint=[d.slice(0,2)];sel=null;pm('Tipp: Ziehe mit der markierten Figur.');draw()};
@@ -362,7 +366,7 @@ setInterval(()=>{const now=performance.now();let dt=now-lastT;lastT=now;if(dt>15
  if(zeigDauer&&busy&&gdQ.length){const k=Math.min(gdQ.length-1,Math.floor((now-zeigStart)/zeigDauer*gdQ.length*1.15));if(gd!==gdQ[k]){gd=gdQ[k];gedanken()}}
  if(flag||game.game_over()||mode!=='s'||editing||document.hidden)return;
  const t=game.turn();if(!tc){clk[t]+=dt;uhrZeigen();return}clk[t]-=dt;
- if(clk[t]<=0){clk[t]=0;flag=t;abbruch();busy=false;cb=null;save();klang('ende');$('etxt').textContent=t===me?'Zeit abgelaufen – der Computer hat gewonnen.':'Zeit abgelaufen – du hast gewonnen! 🏆';try{$('ende').showModal()}catch(e){}draw();return}
+ if(clk[t]<=0){clk[t]=0;flag=t;abbruch();busy=false;cb=null;save();klang('ende');sag(t===me?'Deine Zeit ist abgelaufen. Ich habe gewonnen.':'Meine Zeit ist abgelaufen. Du hast gewonnen!',true);$('etxt').textContent=t===me?'Zeit abgelaufen – der Computer hat gewonnen.':'Zeit abgelaufen – du hast gewonnen! 🏆';try{$('ende').showModal()}catch(e){}draw();return}
  uhrZeigen()},100);
 document.addEventListener('visibilitychange',()=>{lastT=performance.now()});
 function info(l){const t=l.split(' '),g=k=>t.indexOf(k);const mp=g('multipv');if(mp>=0&&t[mp+1]!=='1')return;
@@ -390,6 +394,26 @@ function pfeil(u,farbe){{const q=u=>{const f='abcdefgh'.indexOf(u[0]),r=+u[1]-1,
   const[a1,b1]=q(u.slice(0,2)),[a2,b2]=q(u.slice(2,4)),L=Math.hypot(a2-a1,b2-b1),k=(L-4)/L,x2=a1+(a2-a1)*k,y2=b1+(b2-b1)*k;
   $('board').insertAdjacentHTML('beforeend',`<svg id="pfeil" viewBox="0 0 100 100"><defs><marker id="sp" markerWidth="3" markerHeight="3" refX="1.2" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3z" fill="${farbe}"/></marker></defs><line x1="${a1}" y1="${b1}" x2="${x2}" y2="${y2}" stroke="${farbe}" stroke-width="2.4" stroke-linecap="round" opacity=".85" marker-end="url(#sp)"/></svg>`)}}
 $('gedBtn').onclick=()=>{denkAn=!denkAn;save();gedanken()};
+const ss=window.speechSynthesis;
+function stimmen(){if(!ss)return[];return ss.getVoices().filter(v=>/^de/i.test(v.lang))}
+function stimmListe(){const v=stimmen();$('stimme').innerHTML=v.length?v.map(x=>`<option value="${x.name.replace(/"/g,'&quot;')}">${x.name.replace(/</g,'&lt;')}</option>`).join(''):'<option value="">Standard-Stimme</option>';if(stName&&v.some(x=>x.name===stName))$('stimme').value=stName}
+function sag(t,hinten){if(!sprAn||!ss)return;try{if(!hinten)ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=stimmen().find(x=>x.name===stName)||stimmen()[0];if(v)u.voice=v;u.rate=1;ss.speak(u)}catch(e){}}
+const FN={k:'König',q:'Dame',r:'Turm',b:'Läufer',n:'Springer',p:'Bauer'},PR={q:'Dame',r:'Turm',b:'Läufer',n:'Springer'};
+const feld=x=>x[0].toUpperCase()+' '+x[1];
+function zugText(m){if(m.flags.includes('k'))return'Kurze Rochade';if(m.flags.includes('q'))return'Lange Rochade';let t=FN[m.piece]+(m.captured?' schlägt auf ':' nach ')+feld(m.to);if(m.promotion)t+=' und wird zur '+PR[m.promotion];return t}
+function sprichZug(){if(!sprAn)return;const h=game.history({verbose:true}),m=h[h.length-1];if(!m)return;let t=zugText(m);
+ if(game.in_checkmate()){sag(t);return}if(game.in_check())t+='. Schach!';
+ zugN++;const cc=me==='w'?'b':'w';
+ if(denkAn&&gd&&gd.cp!=null){const e=gd.cp*(cc==='w'?1:-1),d=prevEv==null?0:e-prevEv;prevEv=e;
+  if(d>=200)t+='. Danke, das hilft mir!';else if(d<=-150)t+='. Oh, starker Zug von dir!';
+  else if(zugN%5===0)t+=e>150?'. Ich glaube, ich stehe besser.':e<-150?'. Du stehst gerade besser, ich muss aufpassen.':'. Die Stellung ist ziemlich ausgeglichen.'}
+ else if(denkAn&&gd&&gd.mate!=null&&(gd.mate>0)===(cc==='w'))t+='. Ich sehe ein Matt!';
+ sag(t)}
+function sprZeigen(){$('sprBtn').classList.toggle('on',sprAn);$('sprBox').hidden=!sprAn;if(sprAn)stimmListe()}
+$('sprBtn').onclick=()=>{if(!ss){$('status').textContent='Sprache wird auf diesem Gerät nicht unterstützt';return}sprAn=!sprAn;save();sprZeigen();if(sprAn)sag('Hallo Peter! Ich spreche jetzt mit.')};
+$('stimme').onchange=()=>{stName=$('stimme').value;save();sag('So klinge ich. Springer nach F 3.')};
+$('probe').onclick=()=>sag('So klinge ich. Springer nach F 3. Schach!');
+if(ss)ss.onvoiceschanged=()=>{if(sprAn)stimmListe()};sprZeigen();
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').hidden=false});
 $('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('install').hidden=true};
 addEventListener('appinstalled',()=>{$('install').hidden=true});
