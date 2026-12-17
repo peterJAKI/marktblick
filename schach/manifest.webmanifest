@@ -1,4 +1,5 @@
 {
+  "id": "/marktblick/schach/",
   "name": "Peters Schach",
   "short_name": "Schach",
   "description": "Schach gegen Stockfish, mit Matt-Rätseln und Stellungsaufbau.",

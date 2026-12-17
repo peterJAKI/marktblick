@@ -116,6 +116,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <button id="voll">⛶ Vollbild</button>
 <button id="ton">🔊 Ton an</button>
 <button id="aufbau">✎ Stellung aufbauen</button>
+<button class="main" id="install" hidden>📲 App installieren</button>
 </div>
 <div class="bar">
 <label>Stärke<select id="stufe">
@@ -133,7 +134,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <div class="bar"><button class="main" id="edOk">✓ Fertig – spielen</button><button id="edAb">Abbrechen</button></div>
 <div id="edMsg" aria-live="polite"></div>
 </div>
-<footer>Gegner: Stockfish (freie Schach-Engine). Farbe gilt ab „Neues Spiel“, die Stärke wirkt sofort.</footer>
+<footer>Gegner: Stockfish (freie Schach-Engine). Farbe gilt ab „Neues Spiel“, die Stärke wirkt sofort.<br><span id="diag">Speicher wird geprüft …</span></footer>
 </div>
 </main>
 
@@ -154,9 +155,14 @@ let editing=false,ed={},tool={type:'p',color:'w'};
 let me='w',flip=false,sel=null,last=null,hint=null,busy=false,eng=null,engOk=false,cb=null,skip=0;
 
 // Speicher
-function pzSave(){try{localStorage.setItem('ps_raetsel',JSON.stringify({solved,pzI}))}catch(e){}}
+let db=null;
+function idb(){return new Promise(res=>{try{const r=indexedDB.open('peters-schach',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{db=r.result;res(db)};r.onerror=()=>res(null)}catch(e){res(null)}})}
+function idbPut(k,v){if(!db)return;try{db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}
+function idbGet(k){return new Promise(res=>{if(!db)return res(null);try{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result??null);r.onerror=()=>res(null)}catch(e){res(null)}})}
+function put(k,v){try{localStorage.setItem(k,v)}catch(e){}idbPut(k,v)}
+function pzSave(){put('ps_raetsel',JSON.stringify({solved,pzI}))}
 try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0}}catch(e){}
-function save(){if(mode==='r')return;try{localStorage.setItem('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn}))}catch(e){}}
+function save(){if(mode==='r')return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn}))}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
 
 // Engine
@@ -285,6 +291,15 @@ $('voll').onclick=async()=>{try{if(document.fullscreenElement)await document.exi
 document.addEventListener('fullscreenchange',()=>{$('voll').textContent=document.fullscreenElement?'✕ Vollbild aus':'⛶ Vollbild'});
 
 load();draw();startEngine();
+(async()=>{await idb();let lsOk=true;try{localStorage.setItem('ps_test','1');lsOk=localStorage.getItem('ps_test')==='1'}catch(e){lsOk=false}
+ let wieder=false;for(const k of['ps_raetsel','ps_schach']){let ls=null;try{ls=localStorage.getItem(k)}catch(e){}const v=await idbGet(k);if(!ls&&v){try{localStorage.setItem(k,v)}catch(e){}wieder=true}else if(ls&&!v)idbPut(k,ls)}
+ if(wieder){try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0}}catch(e){}if(mode==='s'){load();draw()}pzList()}
+ let pers=false;try{pers=await navigator.storage?.persisted?.();if(!pers)pers=await navigator.storage?.persist?.()}catch(e){}
+ const app=matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches;
+ $('diag').textContent=`Speicher: ${lsOk&&db?'funktioniert ✓':'gestört ✗'} · ${pers?'dauerhaft ✓':'nicht dauerhaft'} · ${app?'läuft als App ✓':'läuft im Browser'} · ${solved.length} Rätsel gelöst${wieder?' (wiederhergestellt)':''}`})();
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').hidden=false});
+$('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('install').hidden=true};
+addEventListener('appinstalled',()=>{$('install').hidden=true});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 }
 </script>
