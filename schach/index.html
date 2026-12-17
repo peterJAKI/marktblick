@@ -157,12 +157,12 @@ let me='w',flip=false,sel=null,last=null,hint=null,busy=false,eng=null,engOk=fal
 // Speicher
 let db=null;
 function idb(){return new Promise(res=>{try{const r=indexedDB.open('peters-schach',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{db=r.result;res(db)};r.onerror=()=>res(null)}catch(e){res(null)}})}
-function idbPut(k,v){if(!db)return;try{db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}
+function idbPut(k,v){if(!db)return;try{let t;try{t=db.transaction('kv','readwrite',{durability:'strict'})}catch(e){t=db.transaction('kv','readwrite')}t.objectStore('kv').put(v,k)}catch(e){}}
 function idbGet(k){return new Promise(res=>{if(!db)return res(null);try{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result??null);r.onerror=()=>res(null)}catch(e){res(null)}})}
 function put(k,v){try{localStorage.setItem(k,v)}catch(e){}idbPut(k,v)}
-function pzSave(){put('ps_raetsel',JSON.stringify({solved,pzI}))}
+function pzSave(){put('ps_raetsel',JSON.stringify({solved,pzI,t:Date.now()}))}
 try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0}}catch(e){}
-function save(){if(mode==='r')return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn}))}catch(e){}}
+function save(){if(mode==='r')return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn,t:Date.now()}))}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
 
 // Engine
@@ -292,11 +292,15 @@ document.addEventListener('fullscreenchange',()=>{$('voll').textContent=document
 
 load();draw();startEngine();
 (async()=>{await idb();let lsOk=true;try{localStorage.setItem('ps_test','1');lsOk=localStorage.getItem('ps_test')==='1'}catch(e){lsOk=false}
- let wieder=false;for(const k of['ps_raetsel','ps_schach']){let ls=null;try{ls=localStorage.getItem(k)}catch(e){}const v=await idbGet(k);if(!ls&&v){try{localStorage.setItem(k,v)}catch(e){}wieder=true}else if(ls&&!v)idbPut(k,ls)}
+ let wieder=false;const tt=x=>{try{return JSON.parse(x).t||0}catch(e){return -1}};
+ for(const k of['ps_raetsel','ps_schach']){let ls=null;try{ls=localStorage.getItem(k)}catch(e){}const v=await idbGet(k);
+  if(v&&(!ls||tt(v)>tt(ls))){try{localStorage.setItem(k,v)}catch(e){}wieder=true}else if(ls&&ls!==v)idbPut(k,ls)}
  if(wieder){try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0}}catch(e){}if(mode==='s'){load();draw()}pzList()}
  let pers=false;try{pers=await navigator.storage?.persisted?.();if(!pers)pers=await navigator.storage?.persist?.()}catch(e){}
  const app=matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches;
  $('diag').textContent=`Speicher: ${lsOk&&db?'funktioniert ✓':'gestört ✗'} · ${pers?'dauerhaft ✓':'nicht dauerhaft'} · ${app?'läuft als App ✓':'läuft im Browser'} · ${solved.length} Rätsel gelöst${wieder?' (wiederhergestellt)':''}`})();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){save();if(mode==='r')pzSave()}});
+addEventListener('pagehide',()=>{save();if(mode==='r')pzSave()});
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').hidden=false});
 $('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('install').hidden=true};
 addEventListener('appinstalled',()=>{$('install').hidden=true});

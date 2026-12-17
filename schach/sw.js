@@ -1,6 +1,6 @@
 /* Peters Schach – Service Worker: eigene Dateien und Bibliotheken für Offline-Start merken.
    HTML wird "Netz zuerst" geladen, damit Updates sofort ankommen. */
-var CACHE = 'schach-v2';
+var CACHE = 'schach-v3';
 var HUELLE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(HUELLE); }));
