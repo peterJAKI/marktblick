@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b3a5c">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="claude:search" content="Ein Schachspiel gegen den Computer im Browser, mit der Schach-Engine Stockfish in fünf Stärkestufen. Man tippt eine Figur an und dann das Zielfeld; mögliche Züge werden markiert, Züge lassen sich zurücknehmen, es gibt einen Tipp-Knopf man kann eine eigene Stellung aufbauen und es gibt Matt-Rätsel (Matt in 1, 2 und 3). Das Brett sieht aus wie ein echtes Holzbrett aus Ahorn und Nussbaum, auf dunkelblauem Grund mit goldenen Akzenten.">
+<meta name="claude:search" content="Ein Schachspiel gegen den Computer im Browser, mit der Schach-Engine Stockfish in fünf Stärkestufen. Man tippt eine Figur an und dann das Zielfeld; mögliche Züge werden markiert, Züge lassen sich zurücknehmen, es gibt einen Tipp-Knopf man kann eine eigene Stellung aufbauen, es gibt Matt-Rätsel und einen Trainer, der Partien analysiert. Das Brett sieht aus wie ein echtes Holzbrett aus Ahorn und Nussbaum, auf dunkelblauem Grund mit goldenen Akzenten.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -82,6 +82,12 @@ label select{width:100%}
 .evb{position:relative;height:16px;border-radius:8px;background:#17110c;overflow:hidden;margin:7px 0 4px;border:1px solid #f5c54266}.evb i{display:block;height:100%;width:50%;background:#fffaf0;transition:width .4s}.evb::after{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #f5c542}
 #board{position:relative}#pfeil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #gedBtn.on,#sprBtn.on{background:#1f8f95}
+#anaDlg{width:min(720px,96vw);max-height:92vh}#anaInhalt{max-height:74vh;overflow:auto}
+.anaKopf{display:flex;gap:16px;align-items:center}.anaKopf b{font:700 52px/1 Lexend,sans-serif;color:var(--gold)}.anaKopf strong{color:#fff}
+.noten{color:var(--soft)}#anaInhalt h3{color:var(--gold);margin:16px 0 8px;font-size:18px}
+.fe{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start;background:#0b2740;border-radius:12px;padding:10px;margin-bottom:10px}.fe p{margin:4px 0}.fe button{min-height:44px;padding:0 14px;border-radius:10px;border:0;background:var(--gold);color:#0b2740;font-weight:700;cursor:pointer;margin-top:6px}
+.mini.gross{width:150px;height:150px}.mini.gross i{font-size:15px}.mini i.mk{box-shadow:inset 0 0 0 99px #f5c54288}
+.alle{line-height:2;font-size:15px}.alle span{white-space:nowrap;margin-right:6px}.alle .n2{color:#ffb3b3}
 #sprBox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:10px}#sprBox[hidden]{display:none}#sprBox select{min-height:46px;border-radius:10px;border:0;background:var(--panel);color:#fff;padding:0 10px;font-size:15px;width:100%}#probe{min-height:46px;padding:0 14px;border-radius:10px;border:0;background:var(--panel);color:#fff;cursor:pointer}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.opts label{flex:none}.opts select{padding:0 8px;font-size:15px}
 #uhren{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -152,6 +158,8 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <button id="ton">🔊 Ton an</button>
 <button id="gedBtn">🧠 Gedanken</button>
 <button id="sprBtn">🗣 Sprache</button>
+<button id="anaBtn">📊 Partie analysieren</button>
+<button class="main" id="uebEnde" hidden>↩ Zurück zur Partie</button>
 <button id="merken">💾 Partie merken</button>
 <button id="partien">📂 Meine Partien</button>
 <button id="aufbau">✎ Stellung aufbauen</button>
@@ -175,7 +183,8 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <dialog id="pd"><h2>Umwandeln in …</h2><div class="promo" id="pbtn"></div></dialog>
 <dialog id="merkDlg"><h2>Partie merken</h2><label for="merkName" style="color:var(--soft);font-size:14px">Name (kannst du ändern)</label><input id="merkName" maxlength="60" autocomplete="off"><div class="bar"><button class="main" id="merkOk">💾 Speichern</button><button id="merkAb">Abbrechen</button></div></dialog>
 <dialog id="partDlg"><h2>📂 Meine Partien</h2><div class="pl" id="pl"></div><div class="bar"><button id="partZu">Schließen</button></div></dialog>
-<dialog id="ende"><h2 id="etxt"></h2><div class="bar"><button class="main" id="enew">Neues Spiel</button><button id="eclose">Schließen</button></div></dialog>
+<dialog id="anaDlg"><h2>📊 Schach-Trainer</h2><div id="anaInhalt"></div><div class="bar"><button id="anaZu">Schließen</button></div></dialog>
+<dialog id="ende"><h2 id="etxt"></h2><div class="bar"><button class="main" id="eana">📊 Analysieren</button><button id="enew">Neues Spiel</button><button id="eclose">Schließen</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
 <script>
@@ -206,7 +215,7 @@ function put(k,v){try{localStorage.setItem(k,v)}catch(e){}idbPut(k,v)}
 function pzSave(){put('ps_raetsel',JSON.stringify({solved,pzI,mode,t:Date.now()}))}
 function tabZahl(){$('tRaetsel').textContent=`★ Rätsel ${solved.length}/${PZ.length}`}
 let startMode='s';try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0;startMode=d.mode||'s'}}catch(e){}
-function save(){if(mode==='r')return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn,tcv:$('zeit').value,denk:denkAn,spr:sprAn,stn:stName,tcg:tc,clk,flag,t:Date.now()}))}catch(e){}}
+function save(){if(mode==='r'||uebung)return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn,tcv:$('zeit').value,denk:denkAn,spr:sprAn,stn:stName,tcg:tc,clk,flag,t:Date.now()}))}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;$('zeit').value=d.tcv||'0';denkAn=!!d.denk;sprAn=!!d.spr;stName=d.stn||'';tc=d.tcg||null;if(d.clk)clk=d.clk;flag=d.flag||null;if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
 
 // Engine
@@ -214,7 +223,7 @@ function startEngine(){
  try{
   const u=URL.createObjectURL(new Blob(["importScripts('https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js')"],{type:'text/javascript'}));
   eng=new Worker(u);
-  eng.onmessage=e=>{const l=String(e.data);
+  eng.onmessage=e=>{const l=String(e.data);if(ana&&!(skip&&l.startsWith('bestmove'))&&(l.startsWith('info')||l.startsWith('bestmove'))){anaInfo(l);return}
    if(l==='uciok'){eng.postMessage('isready')}
    else if(l==='readyok'&&!engOk){engOk=true;status();maybeAI()}
    else if(l.startsWith('bestmove'))suche=false;
@@ -289,7 +298,7 @@ function klang(a){if(!tonAn||!ac)return;try{const t=ac.currentTime;
  else if(a==='falsch'){ton(160,110,t,.22,.35,'triangle')}
  else{holz(t,.9,false);[392,523,659].forEach((f,k)=>ton(f,f*.995,t+.15+k*.16,.45,.16,'sine'))}}catch(e){}}
 function maybeAI(){
- if(mode==='r'||flag)return;
+ if(mode==='r'||flag||uebung||ana)return;
  if(game.game_over()||game.turn()===me||busy)return;
  busy=true;draw();
  const tok=++aiGen,t0=performance.now(),c=game.turn();
@@ -306,7 +315,7 @@ $('board').addEventListener('click',async e=>{
  const c=e.target.closest('.sq');if(!c||busy||flag||game.game_over()||game.turn()!==me)return;
  const s=c.dataset.s,p=game.get(s);
  if(sel){const m=game.moves({square:sel,verbose:true}).find(x=>x.to===s);
-  if(m){let pr;if(m.flags.includes('p'))pr=await promo(me);const fr=sel;doMove({from:fr,to:s,promotion:pr});if(mode==='r')pzCheck(fr+s+(pr||''));else maybeAI();return}}
+  if(m){let pr;if(m.flags.includes('p'))pr=await promo(me);const fr=sel;doMove({from:fr,to:s,promotion:pr});if(mode==='r')pzCheck(fr+s+(pr||''));else if(uebung)pruefeUebung(fr+s+(pr||''));else maybeAI();return}}
  sel=p&&p.color===me&&sel!==s?s:null;hint=null;draw();
 });
 
@@ -383,7 +392,7 @@ function uhrZeigen(){const on=mode==='s'&&!editing;const F=tc?fmt:fmtUp,kn=x=>tc
  $('uC').className='uhr'+(run&&game.turn()===c?' an':'')+kn(c);$('uM').className='uhr'+(run&&game.turn()===me?' an':'')+kn(me)}
 setInterval(()=>{const now=performance.now();let dt=now-lastT;lastT=now;if(dt>1500)dt=0;
  if(zeigDauer&&busy&&gdQ.length){const k=Math.min(gdQ.length-1,Math.floor((now-zeigStart)/zeigDauer*gdQ.length*1.15));if(gd!==gdQ[k]){gd=gdQ[k];gedanken()}}
- if(flag||game.game_over()||mode!=='s'||editing||document.hidden)return;
+ if(flag||game.game_over()||mode!=='s'||editing||uebung||ana||document.hidden)return;
  const t=game.turn();if(!tc){clk[t]+=dt;uhrZeigen();return}clk[t]-=dt;
  if(clk[t]<=0){clk[t]=0;flag=t;abbruch();busy=false;cb=null;save();klang('ende');sag(t===me?'Deine Zeit ist abgelaufen. Ich habe gewonnen.':'Meine Zeit ist abgelaufen. Du hast gewonnen!',true);$('etxt').textContent=t===me?'Zeit abgelaufen – der Computer hat gewonnen.':'Zeit abgelaufen – du hast gewonnen! 🏆';try{$('ende').showModal()}catch(e){}draw();return}
  uhrZeigen()},100);
@@ -449,6 +458,50 @@ $('pl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=+b.
  if(b.dataset.a==='weg'){if(!b.classList.contains('sicher')){b.classList.add('sicher');b.textContent='Wirklich löschen?';return}partienSave(l.filter(x=>x.id!==id));partListe();return}
  abbruch();game.reset();if(p.pgn)game.load_pgn(p.pgn);me=p.me;flip=p.flip;$('farbe').value=me;$('zeit').value=p.tcv||'0';tc=p.tcg||null;clk=p.clk?{...p.clk}:{w:0,b:0};flag=p.flag||null;lastT=performance.now();prevEv=null;gd=null;
  const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;sel=hint=null;if(eng&&engOk)eng.postMessage('ucinewgame');$('partDlg').close();save();draw();sag('Partie geladen.');maybeAI()};
+
+// ===== Schach-Trainer =====
+let ana=null,uebung=null;
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+function analyse(fen){return new Promise(res=>{ana={res,fen,last:{cp:0,mate:null}};suche=true;eng.postMessage('setoption name Skill Level value 20');eng.postMessage('position fen '+fen);eng.postMessage('go depth 11 movetime 700')})}
+function anaInfo(l){const t=l.split(' '),g=k=>t.indexOf(k);if(l.startsWith('info')&&l.includes(' score ')){const mp=g('multipv');if(mp>=0&&t[mp+1]!=='1')return;const si=g('score'),v=+t[si+2],sg=ana.fen.split(' ')[1]==='w'?1:-1;ana.last=t[si+1]==='cp'?{cp:v*sg,mate:null}:{cp:null,mate:v*sg}}
+ else if(l.startsWith('bestmove')){suche=false;const a=ana;ana=null;a.res({...a.last,best:t[1]})}}
+const wert=e=>e.mate!=null?(e.mate>0?1:-1)*(10000-Math.abs(e.mate)*100):Math.max(-2000,Math.min(2000,e.cp));
+const gewinn=cp=>50+50*(2/(1+Math.exp(-.00368208*cp))-1);
+const NOTE=[[30,'??','Patzer'],[20,'?','Fehler'],[10,'?!','Ungenau']];
+function stufe(a){return a<50?['Einsteiger','etwa 600–900']:a<65?['Anfänger','etwa 900–1200']:a<75?['Hobbyspieler','etwa 1200–1500']:a<85?['Vereinsspieler','etwa 1500–1800']:a<92?['Starker Vereinsspieler','etwa 1800–2100']:['Experte','über 2100']}
+function bigMini(fen,von,nach){const r=fen.split(' ')[0].split('/');let h='',i=0;for(const z of r)for(const ch of z){const fl='abcdefgh'[i%8]+(8-Math.floor(i/8));if(/\d/.test(ch)){for(let k=0;k<+ch;k++,i++){const f2='abcdefgh'[i%8]+(8-Math.floor(i/8));h+=`<i class="${(Math.floor(i/8)+i)%2?'d':'l'}${f2===von||f2===nach?' mk':''}"></i>`}}else{const w=ch===ch.toUpperCase();h+=`<i class="${(Math.floor(i/8)+i)%2?'d':'l'} p${w?'w':'b'}${fl===von||fl===nach?' mk':''}">${G[ch.toLowerCase()]}</i>`;i++}}return`<div class="mini gross">${h}</div>`}
+async function analysieren(){
+ if(!eng||!engOk){$('status').textContent='Die Analyse braucht Stockfish (Internet).';return}
+ const hv=game.history({verbose:true});if(hv.filter(m=>m.color===me).length<2){$('status').textContent='Spiel erst ein paar Züge, dann kann ich analysieren.';return}
+ abbruch();busy=true;const start=(game.header&&game.header().FEN)||START;
+ $('anaInhalt').innerHTML='<p>Stockfish prüft deine Züge …</p><div class="evb"><i id="anaBar" style="width:0%"></i></div><p id="anaPct">0 %</p>';try{$('anaDlg').showModal()}catch(e){}
+ const c=new Chess(start),fens=[c.fen()];for(const m of hv){c.move(m.san);fens.push(c.fen())}
+ const ev=[];for(let i=0;i<fens.length;i++){if(!$('anaDlg').open){busy=false;draw();maybeAI();return}ev.push(await analyse(fens[i]));const pc=Math.round((i+1)/fens.length*100);if($('anaBar')){$('anaBar').style.width=pc+'%';$('anaPct').textContent=pc+' %'}}
+ busy=false;const sg=me==='w'?1:-1,zuege=[];
+ hv.forEach((m,i)=>{if(m.color!==me)return;const vor=gewinn(sg*wert(ev[i])),nach=gewinn(sg*wert(ev[i+1])),diff=Math.max(0,vor-nach),uci=m.from+m.to+(m.promotion||'');
+  const acc=Math.max(0,Math.min(100,103.1668*Math.exp(-.04354*diff)-3.1669));const n=NOTE.find(x=>diff>=x[0]);
+  zuege.push({i,m,diff,acc,note:uci===ev[i].best?['★','Bester Zug']:n?[n[1],n[2]]:['✓','Gut'],best:ev[i].best,fen:fens[i],vorCp:sg*wert(ev[i]),nachCp:sg*wert(ev[i+1]),nachMate:ev[i+1].mate})});
+ const genau=zuege.reduce((a,z)=>a+z.acc,0)/zuege.length,[st,elo]=stufe(genau),zaehl=k=>zuege.filter(z=>z.note[0]===k).length;
+ const fehler=zuege.filter(z=>z.diff>=10).sort((a,b)=>b.diff-a.diff).slice(0,3);
+ const grund=z=>{const nx=hv[z.i+1];if(z.nachMate!=null&&z.nachMate*sg<0)return'Danach konnte der Gegner mattsetzen.';if(nx&&nx.captured)return`Danach konnte der Gegner deinen ${FN[nx.captured]} auf ${nx.to} schlagen.`;
+  if(z.vorCp>100&&z.nachCp<50)return'Damit war dein Vorteil weg.';const b=Math.round((z.vorCp-z.nachCp)/100);return b>=1?`Das hat dich etwa ${b} Bauer${b>1?'n':''} gekostet.`:'Es gab einen deutlich stärkeren Zug.'};
+ const besserSan=z=>{const t=new Chess(z.fen);const r=t.move({from:z.best.slice(0,2),to:z.best.slice(2,4),promotion:z.best[4]});return r?de(r.san):z.best};
+ window._fehler=fehler;
+ $('anaInhalt').innerHTML=`<div class="anaKopf"><b>${Math.round(genau)} %</b><span>Genauigkeit<br><strong>${st}</strong> (${elo}, grobe Schätzung)</span></div>
+ <p class="noten">★ ${zaehl('★')} beste · ✓ ${zaehl('✓')} gut · ?! ${zaehl('?!')} ungenau · ? ${zaehl('?')} Fehler · ?? ${zaehl('??')} Patzer</p>
+ ${fehler.length?'<h3>Deine größten Fehler</h3>'+fehler.map((z,k)=>`<div class="fe">${bigMini(z.fen,z.m.from,z.m.to)}<div><b>Zug ${Math.floor(z.i/2)+1}: ${de(z.m.san)} ${z.note[0]} ${z.note[1]}</b><p>${grund(z)}</p><p>Besser war: <strong>${besserSan(z)}</strong></p><button class="main" data-k="${k}">🎯 Nochmal probieren</button></div></div>`).join(''):'<h3>Keine echten Fehler – stark gespielt! 🏆</h3>'}
+ <h3>Alle deine Züge</h3><p class="alle">${zuege.map(z=>`<span class="n${z.note[0].length}">${Math.floor(z.i/2)+1}. ${de(z.m.san)} ${z.note[0]}</span>`).join(' ')}</p>`;
+ sag(`Analyse fertig. Deine Genauigkeit war ${Math.round(genau)} Prozent. ${fehler.length?'Schau dir deine größten Fehler an.':'Keine echten Fehler, stark gespielt!'}`);draw();maybeAI()}
+$('anaBtn').onclick=analysieren;$('eana').onclick=()=>{$('ende').close();analysieren()};
+$('anaZu').onclick=()=>$('anaDlg').close();
+$('anaInhalt').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const z=window._fehler[+b.dataset.k];$('anaDlg').close();
+ if(!uebung)uebung={back:{pgn:game.pgn(),me,flip,clk:{...clk},tc,flag,tcv:$('zeit').value}};uebung.fen=z.fen;uebung.best=z.best;uebung.vor=z.vorCp;uebung.falsch=0;uebung.schlecht=z.m.from+z.m.to;
+ abbruch();game.load(z.fen);flip=me==='b';last=sel=hint=null;$('uebEnde').hidden=false;draw();$('status').textContent=`🎯 Übung: Finde einen besseren Zug als ${de(z.m.san)}!`;sag('Übung. Finde einen besseren Zug.')};
+async function pruefeUebung(u){busy=true;draw();$('status').textContent='Ich prüfe deinen Zug …';
+ const e=await analyse(game.fen()),nach=(me==='w'?1:-1)*wert(e),gut=u===uebung.best||gewinn(uebung.vor)-gewinn(nach)<6;busy=false;
+ if(gut){klang('ende');$('status').textContent='✓ Richtig! Das ist ein guter Zug. 👍 – weiter mit „↩ Zurück zur Partie“';sag('Richtig! Das ist ein guter Zug.')}
+ else{uebung.falsch++;klang('falsch');$('status').textContent='Noch nicht ideal – versuch es nochmal.';sag('Noch nicht ideal. Versuch es nochmal.');setTimeout(()=>{game.undo();last=null;if(uebung&&uebung.falsch>=2){hint=[uebung.best.slice(0,2)];$('status').textContent='Tipp: Ziehe mit der markierten Figur.'}draw()},800)}}
+$('uebEnde').onclick=()=>{if(!uebung||busy)return;const b=uebung.back;uebung=null;game.reset();if(b.pgn)game.load_pgn(b.pgn);me=b.me;flip=b.flip;clk=b.clk;tc=b.tc;flag=b.flag;$('zeit').value=b.tcv;lastT=performance.now();const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;sel=hint=null;$('uebEnde').hidden=true;draw();maybeAI()};
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').hidden=false});
 $('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('install').hidden=true};
 addEventListener('appinstalled',()=>{$('install').hidden=true});
