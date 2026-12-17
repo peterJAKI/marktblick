@@ -22,15 +22,15 @@ button,select{font:inherit}
 </head>
 <body>
 <style>
-header{max-width:1400px;margin:0 auto;padding:14px 16px 6px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{grid-area:head;padding:6px 0 0;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;color:var(--gold)}
 #status{font-size:17px;color:var(--soft)}
 </style>
-<header><h1>Peters Schach</h1><div id="status" aria-live="polite">Engine lädt …</div></header>
 
 <style>
-main{--bs:min(100vw - 32px,100dvh - 210px);max-width:1400px;margin:0 auto;padding:8px 16px 24px;display:grid;gap:20px;justify-content:center;grid-template-columns:minmax(0,var(--bs))}
-@media (orientation:landscape) and (min-width:700px){main{--bs:min(100dvh - 195px,62vw);grid-template-columns:var(--bs) minmax(260px,420px);align-items:start}.side>.bar:first-child{margin-top:0}}
+main{--bs:min(100vw - 32px,100dvh - 230px);max-width:1600px;margin:0 auto;padding:8px 16px 24px;display:grid;gap:14px 24px;justify-content:center;grid-template-columns:minmax(0,var(--bs));grid-template-areas:'head' 'left' 'side'}
+.left{grid-area:left}.side{grid-area:side}
+@media (orientation:landscape) and (min-width:700px){main{--bs:min(calc((100dvh - 52px) * .89),64vw);padding:10px 16px;grid-template-columns:var(--bs) minmax(260px,440px);grid-template-rows:auto 1fr;grid-template-areas:'left head' 'left side';align-items:start}header{flex-direction:column;align-items:flex-start;gap:4px;padding-top:4px}.side>.bar:first-child{margin-top:0}}
 .left{width:100%}
 #board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;height:auto;width:100%;max-width:var(--bs);margin:0 auto;border:calc(var(--bs) / 32) solid #4a2a14;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px var(--gold),inset 0 0 0 2px #f5c54299,0 16px 44px #000a;touch-action:manipulation;user-select:none}
 .sq{position:relative;display:grid;place-items:center;aspect-ratio:1;overflow:hidden;min-height:0;font-size:calc(var(--bs) / 9.5);line-height:1;cursor:pointer;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif}
@@ -58,6 +58,7 @@ main{--bs:min(100vw - 32px,100dvh - 210px);max-width:1400px;margin:0 auto;paddin
 @keyframes run{from{background-position:-40% 0}to{background-position:140% 0}}
 </style>
 <main>
+<header><h1>Peters Schach</h1><div id="status" aria-live="polite">Engine lädt …</div></header>
 <div class="left">
 <div class="cap" id="capTop" aria-label="Geschlagene Figuren oben"></div>
 <div id="board" role="grid" aria-label="Schachbrett"></div>
@@ -160,8 +161,9 @@ function idb(){return new Promise(res=>{try{const r=indexedDB.open('peters-schac
 function idbPut(k,v){if(!db)return;try{let t;try{t=db.transaction('kv','readwrite',{durability:'strict'})}catch(e){t=db.transaction('kv','readwrite')}t.objectStore('kv').put(v,k)}catch(e){}}
 function idbGet(k){return new Promise(res=>{if(!db)return res(null);try{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result??null);r.onerror=()=>res(null)}catch(e){res(null)}})}
 function put(k,v){try{localStorage.setItem(k,v)}catch(e){}idbPut(k,v)}
-function pzSave(){put('ps_raetsel',JSON.stringify({solved,pzI,t:Date.now()}))}
-try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0}}catch(e){}
+function pzSave(){put('ps_raetsel',JSON.stringify({solved,pzI,mode,t:Date.now()}))}
+function tabZahl(){$('tRaetsel').textContent=`★ Rätsel ${solved.length}/${PZ.length}`}
+let startMode='s';try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0;startMode=d.mode||'s'}}catch(e){}
 function save(){if(mode==='r')return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn,t:Date.now()}))}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
 
@@ -252,7 +254,7 @@ $('dreh').onclick=()=>{flip=!flip;save();draw()};
 $('tipp').onclick=()=>{if(busy||game.game_over()||game.turn()!==me)return;busy=true;draw();ask(bm=>{busy=false;if(bm&&bm!=='(none)')hint=[bm.slice(0,2),bm.slice(2,4)];draw()},3)};
 $('stufe').onchange=save;
 const pm=t=>$('pzMsg').textContent=t;
-function pzList(){const g=[1,2,3].map(n=>`<h3>Matt in ${n}</h3><div class="g">`+PZ.map((p,i)=>p[0]===n?`<button data-i="${i}" class="${i===pzI?'cur':''} ${solved.includes(i)?'ok':''}">${i+1}</button>`:'').join('')+'</div>').join('');$('pzList').innerHTML=g+`<p style="color:var(--soft);font-size:14px">${solved.length} von ${PZ.length} gelöst</p>`}
+function pzList(){const g=[1,2,3].map(n=>`<h3>Matt in ${n}</h3><div class="g">`+PZ.map((p,i)=>p[0]===n?`<button data-i="${i}" class="${i===pzI?'cur':''} ${solved.includes(i)?'ok':''}">${i+1}</button>`:'').join('')+'</div>').join('');tabZahl();$('pzList').innerHTML=g+`<p style="color:var(--soft);font-size:14px">${solved.length} von ${PZ.length} gelöst</p>`}
 function pzLoad(i){pzI=(i+PZ.length)%PZ.length;const p=PZ[pzI];game.load(p[1]);step=0;last=sel=hint=null;busy=false;me=game.turn();flip=me==='b';$('pzHead').textContent=`Rätsel ${pzI+1} · Matt in ${p[0]}`;pm((me==='w'?'Weiß':'Schwarz')+` zieht und setzt matt in ${p[0]} Zug${p[0]>1?'en':''}.`);pzSave();pzList();draw()}
 function pzCheck(u){const L=PZ[pzI][2];
  if(game.in_checkmate()){if(!solved.includes(pzI))solved.push(pzI);pzSave();pzList();pm('Gelöst! Super gemacht 🏆');return}
@@ -265,7 +267,7 @@ $('pzLoes').onclick=()=>{if(busy||game.in_checkmate())return;busy=true;const L=P
 function setMode(m){if(m===mode||busy&&mode==='r')return;if(busy&&eng&&engOk){skip++;eng.postMessage('stop')}busy=false;cb=null;
  if(m==='r'){saved={pgn:game.pgn(),me,flip};mode='r';pzLoad(pzI)}
  else{mode='s';game.reset();if(saved&&saved.pgn)game.load_pgn(saved.pgn);if(saved){me=saved.me;flip=saved.flip}const h=game.history({verbose:true}),x=h[h.length-1];last=x?[x.from,x.to]:null;sel=hint=null}
- $('raetsel').hidden=m!=='r';$('play').hidden=m==='r';$('tSpiel').classList.toggle('on',m==='s');$('tRaetsel').classList.toggle('on',m==='r');draw();if(m==='s')maybeAI()}
+ pzSave();$('raetsel').hidden=m!=='r';$('play').hidden=m==='r';$('tSpiel').classList.toggle('on',m==='s');$('tRaetsel').classList.toggle('on',m==='r');draw();if(m==='s')maybeAI()}
 $('tSpiel').onclick=()=>setMode('s');$('tRaetsel').onclick=()=>setMode('r');
 function pal(){$('pal').innerHTML=['w','b'].map(col=>['k','q','r','b','n','p'].map(t=>`<button data-c="${col}" data-t="${t}" class="p${col}${tool!=='x'&&tool.type===t&&tool.color===col?' on':''}" aria-label="${col==='w'?'Weiß':'Schwarz'} ${t}">${G[t]}</button>`).join('')+(col==='w'?`<button class="x${tool==='x'?' on':''}" data-x="1" aria-label="Radierer">✕</button>`:'<span></span>')).join('')}
 $('pal').onclick=e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.x?'x':{type:b.dataset.t,color:b.dataset.c};pal()};
@@ -290,12 +292,12 @@ $('ton').onclick=()=>{tonAn=!tonAn;unlock();$('ton').textContent=tonAn?'🔊 Ton
 $('voll').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)}catch(e){$('status').textContent='Vollbild hier gesperrt – öffne die Seite im Chrome-Browser'}};
 document.addEventListener('fullscreenchange',()=>{$('voll').textContent=document.fullscreenElement?'✕ Vollbild aus':'⛶ Vollbild'});
 
-load();draw();startEngine();
+load();draw();startEngine();tabZahl();if(startMode==='r')setMode('r');
 (async()=>{await idb();let lsOk=true;try{localStorage.setItem('ps_test','1');lsOk=localStorage.getItem('ps_test')==='1'}catch(e){lsOk=false}
  let wieder=false;const tt=x=>{try{return JSON.parse(x).t||0}catch(e){return -1}};
  for(const k of['ps_raetsel','ps_schach']){let ls=null;try{ls=localStorage.getItem(k)}catch(e){}const v=await idbGet(k);
   if(v&&(!ls||tt(v)>tt(ls))){try{localStorage.setItem(k,v)}catch(e){}wieder=true}else if(ls&&ls!==v)idbPut(k,ls)}
- if(wieder){try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0}}catch(e){}if(mode==='s'){load();draw()}pzList()}
+ if(wieder){try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0;if(d.mode==='r'&&mode!=='r')setMode('r')}}catch(e){}if(mode==='s'){load();draw()}pzList()}
  let pers=false;try{pers=await navigator.storage?.persisted?.();if(!pers)pers=await navigator.storage?.persist?.()}catch(e){}
  const app=matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches;
  $('diag').textContent=`Speicher: ${lsOk&&db?'funktioniert ✓':'gestört ✗'} · ${pers?'dauerhaft ✓':'nicht dauerhaft'} · ${app?'läuft als App ✓':'läuft im Browser'} · ${solved.length} Rätsel gelöst${wieder?' (wiederhergestellt)':''}`})();
