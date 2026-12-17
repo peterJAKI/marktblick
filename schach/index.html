@@ -276,6 +276,7 @@ function status(){
  else if(game.in_checkmate())t=game.turn()===me?'Schachmatt – du hast verloren':'Schachmatt – du hast gewonnen!';
  else if(game.in_draw())t='Remis';
  else if(busy)t='Computer denkt …';
+ else if(game.in_check()&&game.turn()===me&&mode==='s'){const n=game.moves().length;t=`Schach! Du hast noch ${n} ${n>1?'Züge':'Zug'}, ${n>1?'die':'der'} dich ${n>1?'retten':'rettet'}`}
  else t=(game.turn()===me?'Du bist am Zug':'Computer ist am Zug')+(game.in_check()?' – Schach!':'');
  if(!eng&&!engOk&&!game.game_over()&&mode!=='r'&&!editing)t+=' (einfacher Gegner)';
  $('status').textContent=t;$('think').className=busy?'on':'';
