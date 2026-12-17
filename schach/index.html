@@ -32,7 +32,7 @@ h1{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;color:var(--gold)}
 <style>
 main{--bs:min(100vw - 32px,100dvh - 230px);max-width:1600px;margin:0 auto;padding:8px 16px 24px;display:grid;gap:14px 24px;justify-content:center;grid-template-columns:minmax(0,var(--bs));grid-template-areas:'head' 'left' 'side'}
 .left{grid-area:left}.side{grid-area:side}
-@media (orientation:landscape) and (min-width:700px){main{--bs:min(calc(100dvh - 36px),calc(100vw - 440px));padding:10px 16px;grid-template-columns:auto minmax(260px,340px);grid-template-rows:auto 1fr;grid-template-areas:'left head' 'left side';align-items:start}header{flex-direction:column;align-items:flex-start;gap:4px;padding-top:4px}.side>.bar:first-child{margin-top:0}}
+@media (orientation:landscape) and (min-width:700px){main{--bs:min(calc(100dvh - 36px),calc(100vw - 440px));padding:10px 16px;grid-template-columns:auto minmax(260px,340px);grid-template-rows:auto 1fr;grid-template-areas:'left head' 'left side';align-items:start}header{flex-direction:column;align-items:flex-start;gap:4px;padding-top:4px}h1{font-size:34px}.side>.bar:first-child{margin-top:0}}
 .left{width:100%}
 #board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;height:auto;width:100%;max-width:var(--bs);margin:0 auto;border:calc(var(--bs) / 32) solid #4a2a14;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px var(--gold),inset 0 0 0 2px #f5c54299,0 16px 44px #000a;touch-action:manipulation;user-select:none}
 .sq{position:relative;display:grid;place-items:center;aspect-ratio:1;overflow:hidden;min-height:0;font-size:calc(var(--bs) / 9.5);line-height:1;cursor:pointer;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif}
@@ -76,6 +76,8 @@ main{--bs:min(100vw - 32px,100dvh - 230px);max-width:1600px;margin:0 auto;paddin
 .bar .main{background:var(--gold);color:#0b2740;font-weight:700}
 label{display:flex;flex-direction:column;font-size:13px;color:var(--soft);gap:3px;flex:1 1 140px}
 label select{width:100%}
+#uhren[hidden]{display:none}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.opts label{flex:none}.opts select{padding:0 8px;font-size:15px}
 #uhren{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .uhr{background:var(--panel);border-radius:12px;padding:8px 14px;display:flex;flex-direction:column;transition:background .2s}
 .uhr span{font-size:13px;color:var(--soft)}
@@ -118,6 +120,13 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <div id="pzList"></div>
 </div>
 <div id="play">
+<div class="bar opts">
+<label>Stärke<select id="stufe">
+<option value="0">Anfänger</option><option value="1" selected>Leicht</option><option value="2">Mittel</option><option value="3">Stark</option><option value="4">Meister</option>
+</select></label>
+<label>Bedenkzeit<select id="zeit"><option value="0">Ohne Uhr</option><option value="60+0">Bullet 1 Min.</option><option value="180+0">Blitz 3 Min.</option><option value="180+2">Blitz 3+2</option><option value="300+0">Blitz 5 Min.</option><option value="300+3">Blitz 5+3</option><option value="600+0">Schnell 10 Min.</option><option value="900+10">Schnell 15+10</option></select></label>
+<label>Ich spiele<select id="farbe"><option value="w">Weiß</option><option value="b">Schwarz</option></select></label>
+</div>
 <div id="uhren" hidden><div class="uhr" id="uC"><span>Computer</span><b id="uCt">0:00</b></div><div class="uhr" id="uM"><span>Du</span><b id="uMt">0:00</b></div></div>
 <div class="bar">
 <button class="main" id="neu">Neues Spiel</button>
@@ -128,13 +137,6 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <button id="ton">🔊 Ton an</button>
 <button id="aufbau">✎ Stellung aufbauen</button>
 <button class="main" id="install" hidden>📲 App installieren</button>
-</div>
-<div class="bar">
-<label>Stärke<select id="stufe">
-<option value="0">Anfänger</option><option value="1" selected>Leicht</option><option value="2">Mittel</option><option value="3">Stark</option><option value="4">Meister</option>
-</select></label>
-<label>Bedenkzeit<select id="zeit"><option value="0">Ohne Uhr</option><option value="60+0">Bullet 1 Min.</option><option value="180+0">Blitz 3 Min.</option><option value="180+2">Blitz 3+2</option><option value="300+0">Blitz 5 Min.</option><option value="300+3">Blitz 5+3</option><option value="600+0">Schnell 10 Min.</option><option value="900+10">Schnell 15+10</option></select></label>
-<label>Ich spiele<select id="farbe"><option value="w">Weiß</option><option value="b">Schwarz</option></select></label>
 </div>
 <div id="moves">Noch keine Züge.</div>
 </div>
