@@ -93,6 +93,14 @@ label select{width:100%}
 #moves{margin-top:16px;background:var(--panel);border-radius:10px;padding:12px 14px;font-size:15px;color:var(--soft);min-height:52px;max-height:150px;overflow:auto}
 #moves b{color:var(--gold);font-weight:600}
 dialog{border:0;border-radius:14px;background:var(--panel);color:#fff;padding:18px}
+#partDlg{width:min(560px,94vw);max-height:88vh}#merkDlg{width:min(460px,94vw)}
+#merkDlg input{width:100%;min-height:46px;border-radius:10px;border:2px solid var(--gold);background:#0b2740;color:#fff;font:16px Lexend,sans-serif;padding:0 12px;margin:6px 0 4px}
+.pl{display:grid;gap:10px;margin:10px 0;max-height:62vh;overflow:auto}
+.pe{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;background:#0b2740;border-radius:12px;padding:8px}
+.mini{display:grid;grid-template-columns:repeat(8,1fr);width:84px;height:84px;border:2px solid #4a2a14;border-radius:4px;overflow:hidden}
+.mini i{display:grid;place-items:center;font:normal 9px/1 'Segoe UI Symbol','DejaVu Sans',serif}.mini .l{background:#e9c897}.mini .d{background:#8a5a32}
+.pe b{display:block;color:var(--gold);font-weight:600;overflow-wrap:anywhere}.pe small{color:var(--soft);font-size:13px}
+.pe .k{display:flex;flex-direction:column;gap:6px}.pe button{min-height:40px;padding:0 12px;border-radius:9px;border:0;background:var(--panel);color:#fff;cursor:pointer}.pe .main{background:var(--gold);color:#0b2740;font-weight:700}.pe .weg.sicher{background:#c0392b}
 dialog::backdrop{background:#0009}
 dialog h2{margin:0 0 12px;font-size:20px;color:var(--gold)}
 .promo{display:flex;gap:10px}
@@ -144,6 +152,8 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <button id="ton">🔊 Ton an</button>
 <button id="gedBtn">🧠 Gedanken</button>
 <button id="sprBtn">🗣 Sprache</button>
+<button id="merken">💾 Partie merken</button>
+<button id="partien">📂 Meine Partien</button>
 <button id="aufbau">✎ Stellung aufbauen</button>
 <button class="main" id="install" hidden>📲 App installieren</button>
 </div>
@@ -163,6 +173,8 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 </main>
 
 <dialog id="pd"><h2>Umwandeln in …</h2><div class="promo" id="pbtn"></div></dialog>
+<dialog id="merkDlg"><h2>Partie merken</h2><label for="merkName" style="color:var(--soft);font-size:14px">Name (kannst du ändern)</label><input id="merkName" maxlength="60" autocomplete="off"><div class="bar"><button class="main" id="merkOk">💾 Speichern</button><button id="merkAb">Abbrechen</button></div></dialog>
+<dialog id="partDlg"><h2>📂 Meine Partien</h2><div class="pl" id="pl"></div><div class="bar"><button id="partZu">Schließen</button></div></dialog>
 <dialog id="ende"><h2 id="etxt"></h2><div class="bar"><button class="main" id="enew">Neues Spiel</button><button id="eclose">Schließen</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
@@ -349,7 +361,7 @@ document.addEventListener('fullscreenchange',()=>{$('voll').textContent=document
 load();draw();startEngine();tabZahl();if(startMode==='r')setMode('r');
 (async()=>{await idb();let lsOk=true;try{localStorage.setItem('ps_test','1');lsOk=localStorage.getItem('ps_test')==='1'}catch(e){lsOk=false}
  let wieder=false;const tt=x=>{try{return JSON.parse(x).t||0}catch(e){return -1}};
- for(const k of['ps_raetsel','ps_schach']){let ls=null;try{ls=localStorage.getItem(k)}catch(e){}const v=await idbGet(k);
+ for(const k of['ps_raetsel','ps_schach','ps_partien']){let ls=null;try{ls=localStorage.getItem(k)}catch(e){}const v=await idbGet(k);
   if(v&&(!ls||tt(v)>tt(ls))){try{localStorage.setItem(k,v)}catch(e){}wieder=true}else if(ls&&ls!==v)idbPut(k,ls)}
  if(wieder){try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0;if(d.mode==='r'&&mode!=='r')setMode('r')}}catch(e){}if(mode==='s'){load();draw()}pzList()}
  let pers=false;try{pers=await navigator.storage?.persisted?.();if(!pers)pers=await navigator.storage?.persist?.()}catch(e){}
@@ -414,6 +426,22 @@ $('sprBtn').onclick=()=>{if(!ss){$('status').textContent='Sprache wird auf diese
 $('stimme').onchange=()=>{stName=$('stimme').value;save();sag('So klinge ich. Springer nach F 3.')};
 $('probe').onclick=()=>sag('So klinge ich. Springer nach F 3. Schach!');
 if(ss)ss.onvoiceschanged=()=>{if(sprAn)stimmListe()};sprZeigen();
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function partien(){try{return(JSON.parse(localStorage.getItem('ps_partien')||'null')||{list:[]}).list}catch(e){return[]}}
+function partienSave(l){put('ps_partien',JSON.stringify({list:l,t:Date.now()}))}
+const zwei=n=>String(n).padStart(2,'0');
+function partInfo(fen){const f=fen.split(' ');return`Zug ${f[5]}, ${f[1]==='w'?'Weiß':'Schwarz'} am Zug`}
+$('merken').onclick=()=>{if(editing)return;const d=new Date();$('merkName').value=`${zwei(d.getDate())}.${zwei(d.getMonth()+1)}. ${zwei(d.getHours())}:${zwei(d.getMinutes())} – ${partInfo(game.fen())}`;try{$('merkDlg').showModal()}catch(e){}};
+$('merkAb').onclick=()=>$('merkDlg').close();
+$('merkOk').onclick=()=>{const l=partien();l.unshift({id:Date.now(),name:$('merkName').value.trim()||'Partie',pgn:game.pgn(),fen:game.fen(),me,flip,tcv:$('zeit').value,tcg:tc,clk:{...clk},flag});partienSave(l);$('merkDlg').close();$('status').textContent='Partie gemerkt ✓ – unter „📂 Meine Partien“';sag('Partie gemerkt.')};
+function mini(fen){const r=fen.split(' ')[0].split('/');let h='',i=0;for(const z of r)for(const ch of z){if(/\d/.test(ch)){for(let k=0;k<+ch;k++,i++)h+=`<i class="${(Math.floor(i/8)+i)%2?'d':'l'}"></i>`}else{const w=ch===ch.toUpperCase();h+=`<i class="${(Math.floor(i/8)+i)%2?'d':'l'} p${w?'w':'b'}">${G[ch.toLowerCase()]}</i>`;i++}}return`<div class="mini">${h}</div>`}
+function partListe(){const l=partien();$('pl').innerHTML=l.length?l.map(p=>`<div class="pe">${mini(p.fen)}<div><b>${esc(p.name)}</b><small>${esc(partInfo(p.fen))} · du spielst ${p.me==='w'?'Weiß':'Schwarz'}</small></div><div class="k"><button class="main" data-a="laden" data-id="${p.id}">▶ Laden</button><button class="weg" data-a="weg" data-id="${p.id}">🗑</button></div></div>`).join(''):'<p style="color:var(--soft)">Noch keine Partien gemerkt. Tippe im Spiel auf „💾 Partie merken“.</p>'}
+$('partien').onclick=()=>{if(editing)return;partListe();try{$('partDlg').showModal()}catch(e){}};
+$('partZu').onclick=()=>$('partDlg').close();
+$('pl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=+b.dataset.id,l=partien(),p=l.find(x=>x.id===id);if(!p)return;
+ if(b.dataset.a==='weg'){if(!b.classList.contains('sicher')){b.classList.add('sicher');b.textContent='Wirklich löschen?';return}partienSave(l.filter(x=>x.id!==id));partListe();return}
+ abbruch();game.reset();if(p.pgn)game.load_pgn(p.pgn);me=p.me;flip=p.flip;$('farbe').value=me;$('zeit').value=p.tcv||'0';tc=p.tcg||null;clk=p.clk?{...p.clk}:{w:0,b:0};flag=p.flag||null;lastT=performance.now();prevEv=null;gd=null;
+ const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;sel=hint=null;if(eng&&engOk)eng.postMessage('ucinewgame');$('partDlg').close();save();draw();sag('Partie geladen.');maybeAI()};
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').hidden=false});
 $('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('install').hidden=true};
 addEventListener('appinstalled',()=>{$('install').hidden=true});
