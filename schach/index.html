@@ -230,7 +230,20 @@ function over(){if(!game.game_over())return;let t='Remis';if(game.in_checkmate()
 function doMove(m){const r=game.move(m);if(!r)return false;last=[r.from,r.to];sel=null;hint=null;save();draw();klang(game.in_checkmate()?'ende':game.in_check()?'schach':r.captured?'schlag':'zug');if(mode!=='r')over();return true}
 function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
 function ton(f1,f2,t0,dur,vol,typ){const o=ac.createOscillator(),g=ac.createGain();o.type=typ;o.frequency.setValueAtTime(f1,t0);o.frequency.exponentialRampToValueAtTime(f2,t0+dur);g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+dur+.02)}
-function klang(a){if(!tonAn||!ac)return;try{const t=ac.currentTime;if(a==='zug')ton(700,180,t,.09,.6,'triangle');else if(a==='schlag'){ton(500,120,t,.12,.8,'triangle');ton(900,200,t+.06,.1,.5,'square')}else if(a==='falsch'){ton(220,140,t,.25,.5,'sawtooth')}else if(a==='schach'){ton(700,180,t,.09,.6,'triangle');ton(1320,1300,t+.1,.25,.25,'sine')}else{[523,659,784,1046].forEach((f,i)=>ton(f,f*.99,t+i*.14,.35,.3,'sine'))}}catch(e){}}
+let rausch=null;
+function holz(t0,vol,hell){/* dumpfer Holz-Klack: kurzes gefiltertes Rauschen + tiefer Körper */
+ if(!rausch){const n=ac.sampleRate*.2;rausch=ac.createBuffer(1,n,ac.sampleRate);const d=rausch.getChannelData(0);for(let k=0;k<n;k++)d[k]=Math.random()*2-1}
+ const s=ac.createBufferSource();s.buffer=rausch;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=hell?1400:900;f.Q.value=.7;
+ const b=ac.createBiquadFilter();b.type='peaking';b.frequency.value=hell?420:300;b.Q.value=4;b.gain.value=10;
+ const g=ac.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.002);g.gain.exponentialRampToValueAtTime(.001,t0+.07);
+ s.connect(f).connect(b).connect(g).connect(ac.destination);s.start(t0);s.stop(t0+.09);
+ ton(hell?230:170,hell?140:95,t0,.09,vol*.55,'sine')}
+function klang(a){if(!tonAn||!ac)return;try{const t=ac.currentTime;
+ if(a==='zug')holz(t,.9,false);
+ else if(a==='schlag'){holz(t,.8,true);holz(t+.07,1,false)}
+ else if(a==='schach'){holz(t,.9,false);ton(660,655,t+.1,.3,.12,'sine')}
+ else if(a==='falsch'){ton(160,110,t,.22,.35,'triangle')}
+ else{holz(t,.9,false);[392,523,659].forEach((f,k)=>ton(f,f*.995,t+.15+k*.16,.45,.16,'sine'))}}catch(e){}}
 function maybeAI(){
  if(mode==='r')return;
  if(game.game_over()||game.turn()===me||busy)return;
