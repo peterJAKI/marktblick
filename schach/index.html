@@ -82,7 +82,7 @@ label select{width:100%}
 body.fokus h1,body.fokus #tabs,body.fokus .opts,body.fokus #freundBox,body.fokus #knoepfe,body.fokus #sprBox,body.fokus #moves,body.fokus footer{display:none!important}
 body.fokus #fokusBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 #fokusBar button{min-height:52px;border:0;border-radius:12px;background:var(--panel);color:#fff;font:600 15px Lexend,sans-serif;cursor:pointer;line-height:1.1}#fokusBar button b{display:block;font-size:22px}
-#fokusBar #fMenu{background:var(--gold);color:#0b2740}
+#fokusBar #fAuf{grid-column:1/-1;min-height:44px}#fokusBar #fMenu{background:var(--gold);color:#0b2740}
 body.fokus main{--bs:min(100vw - 20px,100dvh - 200px);padding:4px 10px 10px;gap:8px}
 @media (orientation:portrait){body.fokus main{--bs:min(100vw,100dvh - 230px);padding:8px 0 12px;min-height:100dvh;grid-template-rows:auto 1fr auto;align-content:stretch}body.fokus header{padding:0 12px}body.fokus .side{padding:0 12px;align-self:end}body.fokus .left{align-self:center}body.fokus #board{border:0;border-radius:0;box-shadow:0 10px 30px #0008}body.fokus .sq{font-size:calc(var(--bs) / 7.6)}}
 body.fokus header{align-items:center}body.fokus #ende2{min-height:40px;padding:0 12px;font-size:14px}
@@ -153,7 +153,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 :fullscreen{background:var(--bg)}
 </style>
 <div class="side">
-<div id="fokusBar"><button id="fZur"><b>↶</b>Zurück</button><button id="fTipp"><b>💡</b>Tipp</button><button id="fBot"><b>🤖</b>Zieh für mich</button><button id="fMenu"><b>☰</b>Menü</button></div>
+<div id="fokusBar"><button id="fZur"><b>↶</b>Zurück</button><button id="fTipp"><b>💡</b>Tipp</button><button id="fBot"><b>🤖</b>Zieh für mich</button><button id="fMenu"><b>☰</b>Menü</button><button id="fAuf">🏳 Aufgeben</button></div>
 <div id="tabs"><button id="tSpiel" class="on">♟ Spielen</button><button id="tRaetsel">★ Rätsel</button></div>
 <div id="raetsel" hidden>
 <h2 id="pzHead"></h2>
@@ -179,6 +179,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <button id="zur">↶ Zurück</button>
 <button id="tipp">Tipp</button>
 <button id="fuerMich">🤖 Zieh für mich</button>
+<button id="aufgeben">🏳 Aufgeben</button>
 <button id="anaBtn">📊 Analysieren</button>
 <button id="warnBtn">⚠ Warnungen</button>
 <button id="d3Btn">🧊 3D-Ansicht</button>
@@ -215,6 +216,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <dialog id="partDlg"><h2>📂 Meine Partien</h2><div class="pl" id="pl"></div><div class="bar"><button id="partZu">Schließen</button></div></dialog>
 <dialog id="fortDlg"><h2>📈 Dein Fortschritt</h2><div id="fortInhalt"></div><div class="bar"><button id="fortZu">Schließen</button></div></dialog>
 <dialog id="anaDlg"><h2>📊 Schach-Trainer</h2><div id="anaInhalt"></div><div class="bar"><button id="anaZu">Schließen</button></div></dialog>
+<dialog id="aufDlg"><h2 id="aufTxt">Wirklich aufgeben?</h2><div class="bar"><button class="main" id="aufNein">Weiterspielen</button><button id="aufJa">🏳 Ja, aufgeben</button></div></dialog>
 <dialog id="ende"><h2 id="etxt"></h2><div class="bar"><button class="main" id="eana">📊 Analysieren</button><button id="enew">Neues Spiel</button><button id="eclose">Schließen</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
@@ -237,7 +239,7 @@ let botZ=[],gegner='c',nWv='',nBv='',autoDreh=true;
 const nameW=()=>nWv.trim()||'Spieler 1',nameB=()=>nBv.trim()||'Spieler 2',nam=c=>c==='w'?nameW():nameB(),ander=c=>c==='w'?'b':'w';
 let sprAn=false,stName='',prevEv=null,zugN=0;
 let sucheLen=0,denkAn=false,gd=null,sucheFen='',gdT=0,gdQ=[],zeigStart=0,zeigDauer=0,nachBis=0;
-let suche=false,aiGen=0,tc=null,clk={w:0,b:0},flag=null,lastT=performance.now();
+let suche=false,aiGen=0,tc=null,clk={w:0,b:0},flag=null,aufg=false,lastT=performance.now();
 const parseTc=v=>{if(!v||v==='0'||v==='up')return null;const[b,i]=v.split('+').map(Number);return{b,i:i||0}};
 const fmtUp=ms=>{const x=Math.floor(ms/1000);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
 const fmt=ms=>{if(ms<10000)return(Math.max(0,ms)/1000).toFixed(1);const x=Math.ceil(ms/1000);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
@@ -253,8 +255,8 @@ function put(k,v){try{localStorage.setItem(k,v)}catch(e){}idbPut(k,v)}
 function pzSave(){put('ps_raetsel',JSON.stringify({solved,pzI,mode,lekOk,t:Date.now()}))}
 function tabZahl(){$('tRaetsel').textContent=`★ Rätsel ${solved.length}/${PZ.length}`}
 let startMode='s';try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0;startMode=d.mode||'s';lekOk=d.lekOk||[]}}catch(e){}
-function save(){if(mode==='r'||uebung)return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn,tcv:$('zeit').value,warn:warnAn,botZ,geg:gegner,nW:nWv,nB:nBv,ad2:autoDreh,denk:denkAn,spr:sprAn,stn:stName,tcg:tc,clk,flag,t:Date.now()}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;$('zeit').value=d.tcv||'0';denkAn=!!d.denk;warnAn=d.warn!==false;gegner=d.geg||'c';nWv=d.nW||'';nBv=d.nB||'';autoDreh=d.ad2!==undefined?!!d.ad2:true;botZ=d.botZ||[];sprAn=!!d.spr;stName=d.stn||'';tc=d.tcg||null;if(d.clk)clk=d.clk;flag=d.flag||null;if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
+function save(){if(mode==='r'||uebung)return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn,tcv:$('zeit').value,warn:warnAn,botZ,geg:gegner,nW:nWv,nB:nBv,ad2:autoDreh,denk:denkAn,spr:sprAn,stn:stName,tcg:tc,clk,flag,aufg,t:Date.now()}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;$('zeit').value=d.tcv||'0';denkAn=!!d.denk;warnAn=d.warn!==false;gegner=d.geg||'c';nWv=d.nW||'';nBv=d.nB||'';autoDreh=d.ad2!==undefined?!!d.ad2:true;botZ=d.botZ||[];sprAn=!!d.spr;stName=d.stn||'';tc=d.tcg||null;if(d.clk)clk=d.clk;flag=d.flag||null;aufg=!!(flag&&d.aufg);if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
 
 // Engine
 let engStart=true;const SF='https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js';
@@ -314,12 +316,14 @@ function status(){
  else if(mode==='r'&&lekI>=0)t='🎓 Lektion: '+LEK[lekI].n;
  else if(mode==='r')t=game.in_checkmate()?'Matt!':(()=>{const n=PZ[pzI][0],ix=katIdx(n);return`${KAT[n]} · Rätsel ${ix.indexOf(pzI)+1} von ${ix.length}`})();
  else if(gegner==='f'){const tu=game.turn();
-  if(flag)t=`${nam(flag)}s Zeit ist abgelaufen – ${nam(ander(flag))} gewinnt!`;
+  if(flag&&aufg)t=`${nam(flag)} hat aufgegeben – ${nam(ander(flag))} gewinnt!`;
+  else if(flag)t=`${nam(flag)}s Zeit ist abgelaufen – ${nam(ander(flag))} gewinnt!`;
   else if(game.in_checkmate())t=`Schachmatt – ${nam(ander(tu))} gewinnt!`;
   else if(game.in_draw())t='Remis';
   else if(busy)t='Computer denkt …';
   else if(game.in_check()){const n=game.moves().length;t=`Schach! ${nam(tu)} hat noch ${n} ${n>1?'Züge':'Zug'}, ${n>1?'die':'der'} retten`}
   else t=`${nam(tu)} ist am Zug (${tu==='w'?'Weiß':'Schwarz'})`}
+ else if(flag&&aufg)t='Du hast aufgegeben – der Computer gewinnt';
  else if(flag)t=flag===me?'Zeit abgelaufen – verloren':'Zeit abgelaufen – gewonnen!';
  else if(game.in_checkmate())t=game.turn()===me?'Schachmatt – du hast verloren':'Schachmatt – du hast gewonnen!';
  else if(game.in_draw())t='Remis';
@@ -327,7 +331,7 @@ function status(){
  else if(game.in_check()&&game.turn()===me&&mode==='s'){const n=game.moves().length;t=`Schach! Du hast noch ${n} ${n>1?'Züge':'Zug'}, ${n>1?'die':'der'} dich ${n>1?'retten':'rettet'}`}
  else t=(game.turn()===me?'Du bist am Zug':'Computer ist am Zug')+(game.in_check()?' – Schach!':'');
  if(engStart&&!editing&&mode!=='r')t+=' · Stockfish lädt …';else if(!eng&&!engOk&&!game.game_over()&&mode!=='r'&&!editing&&gegner!=='f')t+=' (einfacher Gegner)';
- const wa=warnung&&warnung.fen===game.fen()&&mode==='s'&&!editing&&!game.game_over();if(wa)t=warnung.zuSpaet?`⚠ Matt in ${warnung.n} – kaum noch zu verhindern`:`⚠ Matt in ${warnung.n} droht! (roter Pfeil)`;
+ const wa=warnung&&!flag&&warnung.fen===game.fen()&&mode==='s'&&!editing&&!game.game_over();if(wa)t=warnung.zuSpaet?`⚠ Matt in ${warnung.n} – kaum noch zu verhindern`:`⚠ Matt in ${warnung.n} droht! (roter Pfeil)`;
  $('status').classList.toggle('warn',!!wa);$('status').textContent=t;$('think').className=busy?'on':'';
 }
 function over(){if(!game.game_over())return;let t='Remis';if(game.in_checkmate()&&gegner==='f')t=`Schachmatt! ${nam(ander(game.turn()))} gewinnt! 🏆`;else if(game.in_checkmate())t=game.turn()===me?'Schachmatt. Der Computer hat gewonnen.':'Schachmatt! Du hast gewonnen! 🏆';else if(game.in_stalemate())t='Patt – unentschieden.';else if(game.in_threefold_repetition())t='Dreifache Wiederholung – unentschieden.';$('etxt').textContent=t;sag(t.replace('🏆','').replace('Schachmatt. Der Computer hat gewonnen.','Schachmatt. Diesmal habe ich gewonnen.').replace('Schachmatt! Du hast gewonnen!','Schachmatt! Du hast gewonnen. Gut gespielt!'),true);try{$('ende').showModal()}catch(e){}}
@@ -374,14 +378,14 @@ $('board').addEventListener('click',async e=>{
 
 // Knöpfe
 function abbruch(){aiGen++;if(suche&&eng&&engOk){skip++;eng.postMessage('stop')}busy=false;cb=null}
-function uhrReset(){aiGen++;gd=null;warnung=null;botZ=[];prevEv=null;zugN=0;tc=parseTc($('zeit').value);clk={w:tc?tc.b*1000:0,b:tc?tc.b*1000:0};flag=null;lastT=performance.now()}
+function uhrReset(){aiGen++;gd=null;warnung=null;botZ=[];prevEv=null;zugN=0;tc=parseTc($('zeit').value);clk={w:tc?tc.b*1000:0,b:tc?tc.b*1000:0};flag=null;aufg=false;lastT=performance.now()}
 function newGame(){abbruch();uhrReset();game.reset();me=gegner==='f'?'w':$('farbe').value;flip=me==='b';last=sel=hint=null;cb=null;busy=false;if(eng&&engOk)eng.postMessage('ucinewgame');save();draw();maybeAI()}
 $('neu').onclick=newGame;$('enew').onclick=()=>{$('ende').close();newGame()};$('eclose').onclick=()=>$('ende').close();
 $('zur').onclick=()=>{if(flag||!game.history().length)return;if(busy)abbruch();setTimeout(()=>{botZ=botZ.filter(i=>i<game.history().length)});game.undo();if(gegner==='f'){me=game.turn();if(autoDreh)flip=me==='b'}else if(game.turn()!==me)game.undo();const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;sel=hint=null;save();draw()};
 $('dreh').onclick=()=>{flip=!flip;save();draw()};
 $('tipp').onclick=()=>{if(busy||game.game_over()||game.turn()!==me)return;busy=true;draw();ask(bm=>{busy=false;if(bm&&bm!=='(none)')hint=[bm.slice(0,2),bm.slice(2,4)];draw()},3)};
 $('stufe').onchange=save;
-$('zeit').onchange=()=>{tc=parseTc($('zeit').value);clk={w:tc?tc.b*1000:0,b:tc?tc.b*1000:0};const warFlag=!!flag;flag=null;lastT=performance.now();save();draw();if(warFlag)maybeAI()};
+$('zeit').onchange=()=>{tc=parseTc($('zeit').value);clk={w:tc?tc.b*1000:0,b:tc?tc.b*1000:0};const warFlag=!!flag&&!aufg;if(!aufg)flag=null;lastT=performance.now();save();draw();if(warFlag)maybeAI()};
 $('farbe').onchange=()=>{if(mode!=='s'||editing||gegner==='f')return;if(busy)abbruch();me=$('farbe').value;flip=me==='b';sel=hint=null;save();draw();maybeAI()};
 const pm=t=>$('pzMsg').textContent=t;
 const KAT={1:'Matt in 1',2:'Matt in 2',3:'Matt in 3',g:'Gabel',s:'Spieß',f:'Fesselung'};
@@ -522,14 +526,14 @@ const zwei=n=>String(n).padStart(2,'0');
 function partInfo(fen){const f=fen.split(' ');return`Zug ${f[5]}, ${f[1]==='w'?'Weiß':'Schwarz'} am Zug`}
 $('merken').onclick=()=>{if(editing)return;const d=new Date();$('merkName').value=`${zwei(d.getDate())}.${zwei(d.getMonth()+1)}. ${zwei(d.getHours())}:${zwei(d.getMinutes())} – ${partInfo(game.fen())}`;try{$('merkDlg').showModal()}catch(e){}};
 $('merkAb').onclick=()=>$('merkDlg').close();
-$('merkOk').onclick=()=>{const l=partien();l.unshift({id:Date.now(),name:$('merkName').value.trim()||'Partie',pgn:game.pgn(),fen:game.fen(),me,flip,tcv:$('zeit').value,tcg:tc,clk:{...clk},flag,botZ:[...botZ],geg:gegner,nW:nWv,nB:nBv});partienSave(l);$('merkDlg').close();$('status').textContent='Partie gemerkt ✓ – unter „📂 Meine Partien“';sag('Partie gemerkt.')};
+$('merkOk').onclick=()=>{const l=partien();l.unshift({id:Date.now(),name:$('merkName').value.trim()||'Partie',pgn:game.pgn(),fen:game.fen(),me,flip,tcv:$('zeit').value,tcg:tc,clk:{...clk},flag,aufg,botZ:[...botZ],geg:gegner,nW:nWv,nB:nBv});partienSave(l);$('merkDlg').close();$('status').textContent='Partie gemerkt ✓ – unter „📂 Meine Partien“';sag('Partie gemerkt.')};
 function mini(fen){const r=fen.split(' ')[0].split('/');let h='',i=0;for(const z of r)for(const ch of z){if(/\d/.test(ch)){for(let k=0;k<+ch;k++,i++)h+=`<i class="${(Math.floor(i/8)+i)%2?'d':'l'}"></i>`}else{const w=ch===ch.toUpperCase();h+=`<i class="${(Math.floor(i/8)+i)%2?'d':'l'} p${w?'w':'b'}">${G[ch.toLowerCase()]}</i>`;i++}}return`<div class="mini">${h}</div>`}
 function partListe(){const l=partien();$('pl').innerHTML=l.length?l.map(p=>`<div class="pe">${mini(p.fen)}<div><b>${esc(p.name)}</b><small>${esc(partInfo(p.fen))} · du spielst ${p.me==='w'?'Weiß':'Schwarz'}</small></div><div class="k"><button class="main" data-a="laden" data-id="${p.id}">▶ Laden</button><button class="weg" data-a="weg" data-id="${p.id}">🗑</button></div></div>`).join(''):'<p style="color:var(--soft)">Noch keine Partien gemerkt. Tippe im Spiel auf „💾 Partie merken“.</p>'}
 $('partien').onclick=()=>{if(editing)return;partListe();try{$('partDlg').showModal()}catch(e){}};
 $('partZu').onclick=()=>$('partDlg').close();
 $('pl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=+b.dataset.id,l=partien(),p=l.find(x=>x.id===id);if(!p)return;
  if(b.dataset.a==='weg'){if(!b.classList.contains('sicher')){b.classList.add('sicher');b.textContent='Wirklich löschen?';return}partienSave(l.filter(x=>x.id!==id));partListe();return}
- abbruch();game.reset();if(p.pgn)game.load_pgn(p.pgn);me=p.me;flip=p.flip;$('farbe').value=me;$('zeit').value=p.tcv||'0';tc=p.tcg||null;clk=p.clk?{...p.clk}:{w:0,b:0};flag=p.flag||null;botZ=p.botZ||[];gegner=p.geg||'c';if(p.geg==='f'){nWv=p.nW||'';nBv=p.nB||'';me=game.turn()}freundZeigen();lastT=performance.now();prevEv=null;gd=null;
+ abbruch();game.reset();if(p.pgn)game.load_pgn(p.pgn);me=p.me;flip=p.flip;$('farbe').value=me;$('zeit').value=p.tcv||'0';tc=p.tcg||null;clk=p.clk?{...p.clk}:{w:0,b:0};flag=p.flag||null;aufg=!!(flag&&p.aufg);botZ=p.botZ||[];gegner=p.geg||'c';if(p.geg==='f'){nWv=p.nW||'';nBv=p.nB||'';me=game.turn()}freundZeigen();lastT=performance.now();prevEv=null;gd=null;
  const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;sel=hint=null;if(eng&&engOk)eng.postMessage('ucinewgame');$('partDlg').close();save();draw();sag('Partie geladen.');maybeAI()};
 
 // ===== Schach-Trainer =====
@@ -574,13 +578,13 @@ async function analysieren(){
 $('anaBtn').onclick=analysieren;$('eana').onclick=()=>{$('ende').close();analysieren()};
 $('anaZu').onclick=()=>$('anaDlg').close();
 $('anaInhalt').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const z=window._fehler[+b.dataset.k];$('anaDlg').close();
- if(!uebung)uebung={back:{pgn:game.pgn(),me,flip,clk:{...clk},tc,flag,tcv:$('zeit').value}};uebung.fen=z.fen;uebung.best=z.best;uebung.vor=z.vorCp;uebung.falsch=0;uebung.schlecht=z.m.from+z.m.to;
+ if(!uebung)uebung={back:{pgn:game.pgn(),me,flip,clk:{...clk},tc,flag,aufg,tcv:$('zeit').value}};uebung.fen=z.fen;uebung.best=z.best;uebung.vor=z.vorCp;uebung.falsch=0;uebung.schlecht=z.m.from+z.m.to;
  abbruch();game.load(z.fen);me=z.fen.split(' ')[1];flip=me==='b';last=sel=hint=null;$('uebEnde').hidden=false;draw();$('status').textContent=`🎯 Übung: Finde einen besseren Zug als ${de(z.m.san)}!`;sag('Übung. Finde einen besseren Zug.')};
 async function pruefeUebung(u){busy=true;draw();$('status').textContent='Ich prüfe deinen Zug …';
  const e=await analyse(game.fen()),nach=(me==='w'?1:-1)*wert(e),gut=u===uebung.best||gewinn(uebung.vor)-gewinn(nach)<6;busy=false;
  if(gut){klang('ende');$('status').textContent='✓ Richtig! Das ist ein guter Zug. 👍 – weiter mit „↩ Zurück zur Partie“';sag('Richtig! Das ist ein guter Zug.')}
  else{uebung.falsch++;klang('falsch');$('status').textContent='Noch nicht ideal – versuch es nochmal.';sag('Noch nicht ideal. Versuch es nochmal.');setTimeout(()=>{game.undo();last=null;if(uebung&&uebung.falsch>=2){hint=[uebung.best.slice(0,2)];$('status').textContent='Tipp: Ziehe mit der markierten Figur.'}draw()},800)}}
-$('uebEnde').onclick=()=>{if(!uebung||busy)return;const b=uebung.back;uebung=null;game.reset();if(b.pgn)game.load_pgn(b.pgn);me=b.me;flip=b.flip;clk=b.clk;tc=b.tc;flag=b.flag;$('zeit').value=b.tcv;lastT=performance.now();const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;sel=hint=null;$('uebEnde').hidden=true;draw();maybeAI()};
+$('uebEnde').onclick=()=>{if(!uebung||busy)return;const b=uebung.back;uebung=null;game.reset();if(b.pgn)game.load_pgn(b.pgn);me=b.me;flip=b.flip;clk=b.clk;tc=b.tc;flag=b.flag;aufg=!!b.aufg;$('zeit').value=b.tcv;lastT=performance.now();const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;sel=hint=null;$('uebEnde').hidden=true;draw();maybeAI()};
 $('fuerMich').onclick=()=>{if(busy||flag||uebung||mode!=='s'||game.game_over()||game.turn()!==me)return;if(!eng||!engOk){$('status').textContent='„Zieh für mich“ braucht Stockfish (Internet).';return}
  busy=true;sel=hint=null;draw();$('status').textContent='🤖 Ich suche den besten Zug für dich …';const tok=aiGen;
  ask(bm=>{if(tok!==aiGen)return;if(!bm||bm==='(none)'){busy=false;draw();return}const alt=$('pfeil');if(alt)alt.remove();pfeil(bm,'#2ecc71');
@@ -592,6 +596,14 @@ $('autoDreh').onchange=()=>{autoDreh=$('autoDreh').checked;flip=gegner==='f'&&au
 freundZeigen();
 function ansicht(){const laeuft=mode==='s'&&!editing&&!uebung&&game.history().length>0&&!game.game_over()&&!flag;document.body.classList.toggle('fokus',laeuft&&!menuOffen);$('nurBrett').hidden=!(laeuft&&menuOffen)}
 $('fZur').onclick=()=>$('zur').click();$('fTipp').onclick=()=>$('tipp').click();$('fBot').onclick=()=>$('fuerMich').click();
+// Aufgeben
+const aufOk=()=>mode==='s'&&!editing&&!uebung&&!flag&&!game.game_over()&&game.history().length>0;
+$('fAuf').onclick=$('aufgeben').onclick=()=>{if(!aufOk()){$('status').textContent=flag||game.game_over()?'Die Partie ist schon zu Ende.':'Aufgeben geht erst, wenn die Partie läuft.';return}
+ $('aufTxt').textContent=gegner==='f'?`${nam(game.turn())}, wirklich aufgeben?`:'Wirklich aufgeben?';try{$('aufDlg').showModal()}catch(e){}};
+$('aufNein').onclick=()=>$('aufDlg').close();
+$('aufJa').onclick=()=>{$('aufDlg').close();if(!aufOk())return;const v=gegner==='f'?game.turn():me;if(ana)busy=false;else abbruch();flag=v;aufg=true;warnung=null;sel=hint=null;save();draw();klang('ende');
+ const tx=gegner==='f'?`${nam(v)} hat aufgegeben. ${nam(ander(v))} gewinnt! 🏆`:'Du hast aufgegeben. Der Computer hat gewonnen.';
+ $('etxt').textContent=tx;sag(gegner==='f'?tx.replace(' 🏆',''):'Du hast aufgegeben. Danke für die Partie!',true);try{$('ende').showModal()}catch(e){}};
 $('fMenu').onclick=()=>{menuOffen=true;ansicht();scrollTo(0,0)};$('nurBrett').onclick=()=>{menuOffen=false;ansicht();scrollTo(0,0)};
 
 // ===== Matt-Warnung =====
@@ -607,7 +619,7 @@ async function drohCheck(f){
     const n=Math.abs(e.mate),jetzt=await analyse(f),zuSpaet=jetzt.mate!=null&&jetzt.mate*sgn>0;
     w={fen:f,n,zug:e.best,zuSpaet}}}}
  }catch(x){}
- warnLaeuft=false;
+ warnLaeuft=false;if(flag){draw();return}
  if(w&&game.fen()===f){warnung=w;const wer=gegner==='f'?nam(ich)+', ':'';
   sag(w.zuSpaet?`Achtung ${wer}dir droht Matt in ${zahlW(w.n)}. Leider ist es wohl nicht mehr zu verhindern.`:`Achtung ${wer}dir droht Matt in ${zahlW(w.n)}! Pass auf.`);klang('falsch');draw()}
  maybeAI()}
