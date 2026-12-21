@@ -227,7 +227,7 @@ const PZ=[[1,"7k/6pp/brB5/8/4B3/8/3R1PPP/6K1 w - - 0 1",["d2d8"]],[1,"1k4B1/p1p1
 let mode='s',pzI=0,step=0,solved=[],saved=null;
 let menuOffen=false,ana=null,uebung=null;
 let warnAn=true,warnung=null,warnFen='',warnLaeuft=false;
-let botZ=[],gegner='c',nWv='',nBv='',autoDreh=false;
+let botZ=[],gegner='c',nWv='',nBv='',autoDreh=true;
 const nameW=()=>nWv.trim()||'Spieler 1',nameB=()=>nBv.trim()||'Spieler 2',nam=c=>c==='w'?nameW():nameB(),ander=c=>c==='w'?'b':'w';
 let sprAn=false,stName='',prevEv=null,zugN=0;
 let sucheLen=0,denkAn=false,gd=null,sucheFen='',gdT=0,gdQ=[],zeigStart=0,zeigDauer=0,nachBis=0;
@@ -247,8 +247,8 @@ function put(k,v){try{localStorage.setItem(k,v)}catch(e){}idbPut(k,v)}
 function pzSave(){put('ps_raetsel',JSON.stringify({solved,pzI,mode,lekOk,t:Date.now()}))}
 function tabZahl(){$('tRaetsel').textContent=`★ Rätsel ${solved.length}/${PZ.length}`}
 let startMode='s';try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0;startMode=d.mode||'s';lekOk=d.lekOk||[]}}catch(e){}
-function save(){if(mode==='r'||uebung)return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn,tcv:$('zeit').value,warn:warnAn,botZ,geg:gegner,nW:nWv,nB:nBv,ad:autoDreh,denk:denkAn,spr:sprAn,stn:stName,tcg:tc,clk,flag,t:Date.now()}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;$('zeit').value=d.tcv||'0';denkAn=!!d.denk;warnAn=d.warn!==false;gegner=d.geg||'c';nWv=d.nW||'';nBv=d.nB||'';autoDreh=!!d.ad;botZ=d.botZ||[];sprAn=!!d.spr;stName=d.stn||'';tc=d.tcg||null;if(d.clk)clk=d.clk;flag=d.flag||null;if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
+function save(){if(mode==='r'||uebung)return;try{put('ps_schach',JSON.stringify({pgn:game.pgn(),me,flip,lv:$('stufe').value,ton:tonAn,tcv:$('zeit').value,warn:warnAn,botZ,geg:gegner,nW:nWv,nB:nBv,ad2:autoDreh,denk:denkAn,spr:sprAn,stn:stName,tcg:tc,clk,flag,t:Date.now()}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;$('zeit').value=d.tcv||'0';denkAn=!!d.denk;warnAn=d.warn!==false;gegner=d.geg||'c';nWv=d.nW||'';nBv=d.nB||'';autoDreh=d.ad2!==undefined?!!d.ad2:true;botZ=d.botZ||[];sprAn=!!d.spr;stName=d.stn||'';tc=d.tcg||null;if(d.clk)clk=d.clk;flag=d.flag||null;if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
 
 // Engine
 let engStart=true;const SF='https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js';
