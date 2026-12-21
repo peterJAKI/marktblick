@@ -145,7 +145,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <label>Stärke<select id="stufe">
 <option value="0">Anfänger</option><option value="1" selected>Leicht</option><option value="2">Mittel</option><option value="3">Stark</option><option value="4">Meister</option>
 </select></label>
-<label>Bedenkzeit<select id="zeit"><option value="0">Ohne Uhr</option><option value="60+0">Bullet 1 Min.</option><option value="180+0">Blitz 3 Min.</option><option value="180+2">Blitz 3+2</option><option value="300+0">Blitz 5 Min.</option><option value="300+3">Blitz 5+3</option><option value="600+0">Schnell 10 Min.</option><option value="900+10">Schnell 15+10</option></select></label>
+<label>Bedenkzeit<select id="zeit"><option value="0">Ohne Uhr</option><option value="up">Nur Zeit anzeigen</option><option value="60+0">Bullet 1 Min.</option><option value="180+0">Blitz 3 Min.</option><option value="180+2">Blitz 3+2</option><option value="300+0">Blitz 5 Min.</option><option value="300+3">Blitz 5+3</option><option value="600+0">Schnell 10 Min.</option><option value="900+10">Schnell 15+10</option></select></label>
 <label>Ich spiele<select id="farbe"><option value="w">Weiß</option><option value="b">Schwarz</option></select></label>
 </div>
 <div id="uhren" hidden><div class="uhr" id="uC"><span>Computer</span><b id="uCt">0:00</b></div><div class="uhr" id="uM"><span>Du</span><b id="uMt">0:00</b></div></div>
@@ -178,7 +178,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <div class="bar"><button class="main" id="edOk">✓ Fertig – spielen</button><button id="edAb">Abbrechen</button></div>
 <div id="edMsg" aria-live="polite"></div>
 </div>
-<footer>Gegner: Stockfish (freie Schach-Engine). Farbe und Bedenkzeit gelten ab „Neues Spiel“, die Stärke wirkt sofort.<br><span id="diag">Speicher wird geprüft …</span></footer>
+<footer>Gegner: Stockfish (freie Schach-Engine). Stärke, Bedenkzeit und Farbe gelten sofort.<br><span id="diag">Speicher wird geprüft …</span></footer>
 </div>
 </main>
 
@@ -203,7 +203,7 @@ let botZ=[];
 let sprAn=false,stName='',prevEv=null,zugN=0;
 let denkAn=false,gd=null,sucheFen='',gdT=0,gdQ=[],zeigStart=0,zeigDauer=0,nachBis=0;
 let suche=false,aiGen=0,tc=null,clk={w:0,b:0},flag=null,lastT=performance.now();
-const parseTc=v=>{if(!v||v==='0')return null;const[b,i]=v.split('+').map(Number);return{b,i:i||0}};
+const parseTc=v=>{if(!v||v==='0'||v==='up')return null;const[b,i]=v.split('+').map(Number);return{b,i:i||0}};
 const fmtUp=ms=>{const x=Math.floor(ms/1000);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
 const fmt=ms=>{if(ms<10000)return(Math.max(0,ms)/1000).toFixed(1);const x=Math.ceil(ms/1000);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
 let editing=false,ed={},tool={type:'p',color:'w'};
@@ -332,6 +332,8 @@ $('zur').onclick=()=>{if(flag||!game.history().length)return;if(busy)abbruch();s
 $('dreh').onclick=()=>{flip=!flip;save();draw()};
 $('tipp').onclick=()=>{if(busy||game.game_over()||game.turn()!==me)return;busy=true;draw();ask(bm=>{busy=false;if(bm&&bm!=='(none)')hint=[bm.slice(0,2),bm.slice(2,4)];draw()},3)};
 $('stufe').onchange=save;
+$('zeit').onchange=()=>{tc=parseTc($('zeit').value);clk={w:tc?tc.b*1000:0,b:tc?tc.b*1000:0};const warFlag=!!flag;flag=null;lastT=performance.now();save();draw();if(warFlag)maybeAI()};
+$('farbe').onchange=()=>{if(mode!=='s'||editing)return;if(busy)abbruch();me=$('farbe').value;flip=me==='b';sel=hint=null;save();draw();maybeAI()};
 const pm=t=>$('pzMsg').textContent=t;
 const katIdx=n=>PZ.map((p,i)=>p[0]===n?i:-1).filter(i=>i>=0);let rv={};
 function runden(n){const ix=katIdx(n),R=Math.ceil(ix.length/12);let frei=1;while(frei<R&&ix.slice((frei-1)*12,frei*12).every(i=>solved.includes(i)))frei++;return{ix,R,frei}}
@@ -391,13 +393,13 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pagehide',()=>{save();if(mode==='r')pzSave()});
 $('ende2').onclick=()=>{save();pzSave();$('ende2').textContent='✓ Gespeichert';setTimeout(()=>{try{window.close()}catch(e){}},400);
  setTimeout(()=>{$('ende2').textContent='⏻ Speichern & beenden';$('status').textContent='Alles gespeichert ✓ – zum Schließen die Zurück-Taste drücken'},1200)};
-function uhrZeigen(){const on=mode==='s'&&!editing;const F=tc?fmt:fmtUp,kn=x=>tc&&clk[x]<10000?' knapp':'';$('uhren').hidden=!on;if(!on)return;const c=me==='w'?'b':'w',run=!flag&&!game.game_over(),nm=x=>x==='w'?'Weiß':'Schwarz';
+function uhrZeigen(){const on=mode==='s'&&!editing&&(!!tc||$('zeit').value==='up');const F=tc?fmt:fmtUp,kn=x=>tc&&clk[x]<10000?' knapp':'';$('uhren').hidden=!on;if(!on)return;const c=me==='w'?'b':'w',run=!flag&&!game.game_over(),nm=x=>x==='w'?'Weiß':'Schwarz';
  $('uCt').textContent=F(clk[c]);$('uMt').textContent=F(clk[me]);$('uC').firstChild.textContent='Computer ('+nm(c)+')';$('uM').firstChild.textContent='Du ('+nm(me)+')';
  $('uC').className='uhr'+(run&&game.turn()===c?' an':'')+kn(c);$('uM').className='uhr'+(run&&game.turn()===me?' an':'')+kn(me)}
 setInterval(()=>{const now=performance.now();let dt=now-lastT;lastT=now;if(dt>1500)dt=0;
  if(zeigDauer&&busy&&gdQ.length){const k=Math.min(gdQ.length-1,Math.floor((now-zeigStart)/zeigDauer*gdQ.length*1.15));if(gd!==gdQ[k]){gd=gdQ[k];gedanken()}}
  if(flag||game.game_over()||mode!=='s'||editing||uebung||ana||document.hidden)return;
- const t=game.turn();if(!tc){clk[t]+=dt;uhrZeigen();return}clk[t]-=dt;
+ const t=game.turn();if(!tc){if($('zeit').value==='up'){clk[t]+=dt;uhrZeigen()}return}clk[t]-=dt;
  if(clk[t]<=0){clk[t]=0;flag=t;abbruch();busy=false;cb=null;save();klang('ende');sag(t===me?'Deine Zeit ist abgelaufen. Ich habe gewonnen.':'Meine Zeit ist abgelaufen. Du hast gewonnen!',true);$('etxt').textContent=t===me?'Zeit abgelaufen – der Computer hat gewonnen.':'Zeit abgelaufen – du hast gewonnen! 🏆';try{$('ende').showModal()}catch(e){}draw();return}
  uhrZeigen()},100);
 document.addEventListener('visibilitychange',()=>{lastT=performance.now()});
