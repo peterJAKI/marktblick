@@ -61,7 +61,7 @@ main{--bs:min(100vw - 32px,100dvh - 230px);max-width:1600px;margin:0 auto;paddin
 @keyframes run{from{background-position:-40% 0}to{background-position:140% 0}}
 </style>
 <main>
-<header><h1>Peters Schach</h1><div id="status" aria-live="polite">Engine lädt …</div><button id="ende2">⏻ Speichern &amp; beenden</button></header>
+<header><h1>Peters Schach</h1><div id="status" aria-live="polite">Engine lädt …</div><button id="ende2">💾 Speichern &amp; beenden</button></header>
 <div class="left">
 <div class="cap" id="capTop" aria-label="Geschlagene Figuren oben"></div>
 <div id="board" role="grid" aria-label="Schachbrett"></div>
@@ -83,6 +83,7 @@ body.fokus #fokusBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
 #fokusBar button{min-height:52px;border:0;border-radius:12px;background:var(--panel);color:#fff;font:600 15px Lexend,sans-serif;cursor:pointer;line-height:1.1}#fokusBar button b{display:block;font-size:22px}
 #fokusBar #fMenu{background:var(--gold);color:#0b2740}
 body.fokus main{--bs:min(100vw - 20px,100dvh - 200px);padding:4px 10px 10px;gap:8px}
+@media (orientation:portrait){body.fokus main{--bs:min(100vw,100dvh - 230px);padding:8px 0 12px;min-height:100dvh;grid-template-rows:auto 1fr auto;align-content:stretch}body.fokus header{padding:0 12px}body.fokus .side{padding:0 12px;align-self:end}body.fokus .left{align-self:center}body.fokus #board{border-width:calc(var(--bs) / 70);border-radius:6px;box-shadow:0 0 0 2px var(--gold),0 10px 30px #0008}body.fokus .sq{font-size:calc(var(--bs) / 8.4)}}
 body.fokus header{align-items:center}body.fokus #ende2{min-height:40px;padding:0 12px;font-size:14px}
 body.fokus .uhr{padding:6px 12px}body.fokus .uhr b{font-size:26px}
 @media (orientation:landscape) and (min-width:700px){body.fokus main{--bs:min(calc(100dvh - 24px),calc(100vw - 340px));grid-template-columns:auto minmax(220px,280px)}body.fokus #fokusBar{grid-template-columns:1fr 1fr}}
@@ -417,7 +418,7 @@ load();draw();startEngine();tabZahl();if(startMode==='r')setMode('r');
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){save();if(mode==='r')pzSave()}});
 addEventListener('pagehide',()=>{save();if(mode==='r')pzSave()});
 $('ende2').onclick=()=>{save();pzSave();$('ende2').textContent='✓ Gespeichert';setTimeout(()=>{try{window.close()}catch(e){}},400);
- setTimeout(()=>{$('ende2').textContent='⏻ Speichern & beenden';$('status').textContent='Alles gespeichert ✓ – zum Schließen die Zurück-Taste drücken'},1200)};
+ setTimeout(()=>{$('ende2').textContent='💾 Speichern & beenden';$('status').textContent='Alles gespeichert ✓ – zum Schließen die Zurück-Taste drücken'},1200)};
 function uhrZeigen(){const on=mode==='s'&&!editing&&(!!tc||$('zeit').value==='up');const F=tc?fmt:fmtUp,kn=x=>tc&&clk[x]<10000?' knapp':'';$('uhren').hidden=!on;if(!on)return;const fr=gegner==='f',mm=fr?'w':me,c=mm==='w'?'b':'w',run=!flag&&!game.game_over(),nm=x=>x==='w'?'Weiß':'Schwarz';
  $('uCt').textContent=F(clk[c]);$('uMt').textContent=F(clk[mm]);$('uC').firstChild.textContent=(fr?nam(c):'Computer')+' ('+nm(c)+')';$('uM').firstChild.textContent=(fr?nam(mm):'Du')+' ('+nm(mm)+')';
  $('uC').className='uhr'+(run&&game.turn()===c?' an':'')+kn(c);$('uM').className='uhr'+(run&&game.turn()===mm?' an':'')+kn(mm)}
