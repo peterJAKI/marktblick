@@ -1,9 +1,9 @@
 /* Peters Schach – Service Worker: eigene Dateien und Bibliotheken für Offline-Start merken.
    HTML wird "Netz zuerst" geladen, damit Updates sofort ankommen. */
-var CACHE = 'schach-v37';
+var CACHE = 'schach-v38';
 var LIB = 'schach-libs-1';
 var LIBS = ['https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js', 'https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js'];
-var HUELLE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var HUELLE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './drei.js?v=1'];
 self.addEventListener('install', function (e) {
   e.waitUntil(Promise.all([
     caches.open(CACHE).then(function (c) { return c.addAll(HUELLE); }),
@@ -20,7 +20,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || req.url.indexOf('http') !== 0) return;
   var eigen = req.url.indexOf(self.registration.scope) === 0;
-  var lib = /cdn\.jsdelivr\.net\/npm\/(chess\.js|stockfish)/.test(req.url);
+  var lib = /cdn\.jsdelivr\.net\/npm\/(chess\.js|stockfish|three@)/.test(req.url);
   if (!eigen && !lib) return;
   if (eigen && (req.mode === 'navigate' || /index\.html$|\/$/.test(req.url.split('?')[0]))) {
     e.respondWith(fetch(req).then(function (res) {
