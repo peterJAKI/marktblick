@@ -1,14 +1,19 @@
 /* Peters Schach – Service Worker: eigene Dateien und Bibliotheken für Offline-Start merken.
    HTML wird "Netz zuerst" geladen, damit Updates sofort ankommen. */
-var CACHE = 'schach-v27';
+var CACHE = 'schach-v28';
+var LIB = 'schach-libs-1';
+var LIBS = ['https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js', 'https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js'];
 var HUELLE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(HUELLE); }));
+  e.waitUntil(Promise.all([
+    caches.open(CACHE).then(function (c) { return c.addAll(HUELLE); }),
+    caches.open(LIB).then(function (c) { return Promise.all(LIBS.map(function (u) { return c.match(u).then(function (h) { return h || c.add(new Request(u, { mode: 'cors' })).catch(function () {}); }); })); })
+  ]));
   self.skipWaiting();
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (k) {
-    return Promise.all(k.filter(function (x) { return x.indexOf('schach-') === 0 && x !== CACHE; }).map(function (x) { return caches.delete(x); }));
+    return Promise.all(k.filter(function (x) { return x.indexOf('schach-') === 0 && x !== CACHE && x !== LIB; }).map(function (x) { return caches.delete(x); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
@@ -23,9 +28,10 @@ self.addEventListener('fetch', function (e) {
     }).catch(function () { return caches.match('./index.html'); }));
     return;
   }
-  e.respondWith(caches.match(req).then(function (hit) {
+  e.respondWith(caches.match(req.url).then(function (hit) {
     return hit || fetch(req).then(function (res) {
-      var k = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, k); }); return res;
+      if (res.ok || res.type === 'opaque') { var k = res.clone(); caches.open(lib ? LIB : CACHE).then(function (c) { c.put(lib ? req.url : req, k); }); }
+      return res;
     });
   }));
 });

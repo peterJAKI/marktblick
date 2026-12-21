@@ -241,21 +241,25 @@ function save(){if(mode==='r'||uebung)return;try{put('ps_schach',JSON.stringify(
 function load(){try{const d=JSON.parse(localStorage.getItem('ps_schach')||'null');if(!d)return;me=d.me||'w';flip=!!d.flip;tonAn=d.ton!==false;$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';$('stufe').value=d.lv??'1';$('farbe').value=me;$('zeit').value=d.tcv||'0';denkAn=!!d.denk;gegner=d.geg||'c';nWv=d.nW||'';nBv=d.nB||'';autoDreh=!!d.ad;botZ=d.botZ||[];sprAn=!!d.spr;stName=d.stn||'';tc=d.tcg||null;if(d.clk)clk=d.clk;flag=d.flag||null;if(d.pgn)game.load_pgn(d.pgn);const h=game.history({verbose:true});const m=h[h.length-1];if(m)last=[m.from,m.to]}catch(e){}}
 
 // Engine
+let engStart=true;const SF='https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js';
+function engFertig(ok){engStart=false;if(!ok){eng=null;engOk=false}status();maybeAI()}
 function startEngine(){
- try{
-  const u=URL.createObjectURL(new Blob(["importScripts('https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js')"],{type:'text/javascript'}));
+ // Stockfish über fetch laden: so kommt er offline aus dem Speicher der App
+ fetch(SF).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>URL.createObjectURL(new Blob([t],{type:'text/javascript'})))
+  .catch(()=>URL.createObjectURL(new Blob([`importScripts('${SF}')`],{type:'text/javascript'})))
+  .then(u=>{try{
   eng=new Worker(u);
   eng.onmessage=e=>{const l=String(e.data);if(ana&&!(skip&&l.startsWith('bestmove'))&&(l.startsWith('info')||l.startsWith('bestmove'))){anaInfo(l);return}
    if(l==='uciok'){eng.postMessage('isready')}
-   else if(l==='readyok'&&!engOk){engOk=true;status();maybeAI()}
+   else if(l==='readyok'&&!engOk){engOk=true;engFertig(true)}
    else if(l.startsWith('bestmove'))suche=false;
    if(l.startsWith('info')&&l.includes(' pv ')&&l.includes(' score '))info(l);
    if(l.startsWith('bestmove')&&skip){skip--}
    else if(l.startsWith('bestmove')&&cb){const f=cb;cb=null;f(l.split(' ')[1])}};
-  eng.onerror=()=>{eng=null;engOk=false;status();maybeAI()};
+  eng.onerror=()=>engFertig(false);
   eng.postMessage('uci');
-  setTimeout(()=>{if(!engOk){eng=null;status();maybeAI()}},15000);
- }catch(e){eng=null}
+  setTimeout(()=>{if(!engOk)engFertig(false)},20000);
+ }catch(e){engFertig(false)}})
 }
 function ask(done,forLv){
  const L=LV[forLv??+$('stufe').value];
@@ -304,7 +308,7 @@ function status(){
  else if(busy)t='Computer denkt …';
  else if(game.in_check()&&game.turn()===me&&mode==='s'){const n=game.moves().length;t=`Schach! Du hast noch ${n} ${n>1?'Züge':'Zug'}, ${n>1?'die':'der'} dich ${n>1?'retten':'rettet'}`}
  else t=(game.turn()===me?'Du bist am Zug':'Computer ist am Zug')+(game.in_check()?' – Schach!':'');
- if(!eng&&!engOk&&!game.game_over()&&mode!=='r'&&!editing&&gegner!=='f')t+=' (einfacher Gegner)';
+ if(engStart&&!editing&&mode!=='r')t+=' · Stockfish lädt …';else if(!eng&&!engOk&&!game.game_over()&&mode!=='r'&&!editing&&gegner!=='f')t+=' (einfacher Gegner)';
  $('status').textContent=t;$('think').className=busy?'on':'';
 }
 function over(){if(!game.game_over())return;let t='Remis';if(game.in_checkmate()&&gegner==='f')t=`Schachmatt! ${nam(ander(game.turn()))} gewinnt! 🏆`;else if(game.in_checkmate())t=game.turn()===me?'Schachmatt. Der Computer hat gewonnen.':'Schachmatt! Du hast gewonnen! 🏆';else if(game.in_stalemate())t='Patt – unentschieden.';else if(game.in_threefold_repetition())t='Dreifache Wiederholung – unentschieden.';$('etxt').textContent=t;sag(t.replace('🏆','').replace('Schachmatt. Der Computer hat gewonnen.','Schachmatt. Diesmal habe ich gewonnen.').replace('Schachmatt! Du hast gewonnen!','Schachmatt! Du hast gewonnen. Gut gespielt!'),true);try{$('ende').showModal()}catch(e){}}
@@ -328,7 +332,7 @@ function klang(a){if(!tonAn||!ac)return;try{const t=ac.currentTime;
  else if(a==='falsch'){ton(160,110,t,.22,.35,'triangle')}
  else{holz(t,.9,false);[392,523,659].forEach((f,k)=>ton(f,f*.995,t+.15+k*.16,.45,.16,'sine'))}}catch(e){}}
 function maybeAI(){
- if(mode==='r'||flag||uebung||ana||gegner==='f')return;
+ if(mode==='r'||flag||uebung||ana||gegner==='f'||engStart)return;
  if(game.game_over()||game.turn()===me||busy)return;
  busy=true;draw();
  const tok=++aiGen,t0=performance.now(),c=game.turn();
@@ -414,7 +418,8 @@ load();draw();startEngine();tabZahl();if(startMode==='r')setMode('r');
  if(wieder){try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0;if(d.mode==='r'&&mode!=='r')setMode('r')}}catch(e){}if(mode==='s'){load();draw()}pzList()}
  let pers=false;try{pers=await navigator.storage?.persisted?.();if(!pers)pers=await navigator.storage?.persist?.()}catch(e){}
  const app=matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches;
- $('diag').textContent=`Speicher: ${lsOk&&db?'funktioniert ✓':'gestört ✗'} · ${pers?'dauerhaft ✓':'nicht dauerhaft'} · ${app?'läuft als App ✓':'läuft im Browser'} · ${solved.length} Rätsel gelöst${wieder?' (wiederhergestellt)':''}`})();
+ let offl=false;try{offl=!!(await caches.match(SF))&&!!(await caches.match('https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js'))}catch(e){}
+ $('diag').textContent=`${offl?'Offline bereit ✓':'Offline noch nicht bereit – einmal mit Internet öffnen'} · Speicher: ${lsOk&&db?'funktioniert ✓':'gestört ✗'} · ${pers?'dauerhaft ✓':'nicht dauerhaft'} · ${app?'läuft als App ✓':'läuft im Browser'} · ${solved.length} Rätsel gelöst${wieder?' (wiederhergestellt)':''}`})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){save();if(mode==='r')pzSave()}});
 addEventListener('pagehide',()=>{save();if(mode==='r')pzSave()});
 $('ende2').onclick=()=>{save();pzSave();$('ende2').textContent='✓ Gespeichert';setTimeout(()=>{try{window.close()}catch(e){}},400);
