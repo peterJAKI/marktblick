@@ -230,7 +230,7 @@ let warnAn=true,warnung=null,warnFen='',warnLaeuft=false;
 let botZ=[],gegner='c',nWv='',nBv='',autoDreh=false;
 const nameW=()=>nWv.trim()||'Spieler 1',nameB=()=>nBv.trim()||'Spieler 2',nam=c=>c==='w'?nameW():nameB(),ander=c=>c==='w'?'b':'w';
 let sprAn=false,stName='',prevEv=null,zugN=0;
-let denkAn=false,gd=null,sucheFen='',gdT=0,gdQ=[],zeigStart=0,zeigDauer=0,nachBis=0;
+let sucheLen=0,denkAn=false,gd=null,sucheFen='',gdT=0,gdQ=[],zeigStart=0,zeigDauer=0,nachBis=0;
 let suche=false,aiGen=0,tc=null,clk={w:0,b:0},flag=null,lastT=performance.now();
 const parseTc=v=>{if(!v||v==='0'||v==='up')return null;const[b,i]=v.split('+').map(Number);return{b,i:i||0}};
 const fmtUp=ms=>{const x=Math.floor(ms/1000);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
@@ -275,7 +275,7 @@ function ask(done,forLv){
  if(ana){setTimeout(()=>ask(done,forLv),150);return}
  const L=LV[forLv??+$('stufe').value];
  const uhr=tc&&mode==='s'&&forLv===undefined?` wtime ${Math.max(50,clk.w|0)} btime ${Math.max(50,clk.b|0)} winc ${tc.i*1000} binc ${tc.i*1000}`:'';
- if(eng&&engOk){cb=done;suche=true;sucheFen=game.fen();gdQ=[];eng.postMessage('setoption name Skill Level value '+L.s);eng.postMessage('position fen '+game.fen());eng.postMessage(uhr?(L.t?'go':'go depth '+L.d)+uhr:(L.t?'go movetime '+L.t:'go depth '+L.d))}
+ if(eng&&engOk){cb=done;suche=true;sucheFen=game.fen();sucheLen=game.history().length;gdQ=[];eng.postMessage('setoption name Skill Level value '+L.s);eng.postMessage('position fen '+game.fen());eng.postMessage(uhr?(L.t?'go':'go depth '+L.d)+uhr:(L.t?'go movetime '+L.t:'go depth '+L.d))}
  else setTimeout(()=>{const m=simple();done(m?m.from+m.to+(m.promotion||''):'(none)')},250);
 }
 // Ersatz-Gegner, falls Stockfish nicht lädt
@@ -368,7 +368,7 @@ $('board').addEventListener('click',async e=>{
 
 // Knöpfe
 function abbruch(){aiGen++;if(suche&&eng&&engOk){skip++;eng.postMessage('stop')}busy=false;cb=null}
-function uhrReset(){aiGen++;botZ=[];prevEv=null;zugN=0;tc=parseTc($('zeit').value);clk={w:tc?tc.b*1000:0,b:tc?tc.b*1000:0};flag=null;lastT=performance.now()}
+function uhrReset(){aiGen++;gd=null;warnung=null;botZ=[];prevEv=null;zugN=0;tc=parseTc($('zeit').value);clk={w:tc?tc.b*1000:0,b:tc?tc.b*1000:0};flag=null;lastT=performance.now()}
 function newGame(){abbruch();uhrReset();game.reset();me=gegner==='f'?'w':$('farbe').value;flip=me==='b';last=sel=hint=null;cb=null;busy=false;if(eng&&engOk)eng.postMessage('ucinewgame');save();draw();maybeAI()}
 $('neu').onclick=newGame;$('enew').onclick=()=>{$('ende').close();newGame()};$('eclose').onclick=()=>$('ende').close();
 $('zur').onclick=()=>{if(flag||!game.history().length)return;if(busy)abbruch();setTimeout(()=>{botZ=botZ.filter(i=>i<game.history().length)});game.undo();if(gegner==='f'){me=game.turn();if(autoDreh)flip=me==='b'}else if(game.turn()!==me)game.undo();const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;sel=hint=null;save();draw()};
@@ -458,13 +458,14 @@ setInterval(()=>{const now=performance.now();let dt=now-lastT;lastT=now;if(dt>15
 document.addEventListener('visibilitychange',()=>{lastT=performance.now()});
 function info(l){const t=l.split(' '),g=k=>t.indexOf(k);const mp=g('multipv');if(mp>=0&&t[mp+1]!=='1')return;
  const si=g('score'),typ=t[si+1],v=+t[si+2],sg=sucheFen.split(' ')[1]==='w'?1:-1;
- gd={d:+t[g('depth')+1],cp:typ==='cp'?v*sg:null,mate:typ==='mate'?v*sg:null,pv:t.slice(g('pv')+1,g('pv')+9),fen:sucheFen};
+ gd={len:sucheLen,d:+t[g('depth')+1],cp:typ==='cp'?v*sg:null,mate:typ==='mate'?v*sg:null,pv:t.slice(g('pv')+1,g('pv')+9),fen:sucheFen};
  if(zeigDauer){const g2=gd;if(!gdQ.length||gdQ[gdQ.length-1].d!==g2.d)gdQ.push(g2);else gdQ[gdQ.length-1]=g2;if(gdQ.length===1){gd=gdQ[0];gedanken()}return}
  const n=performance.now();if(n-gdT>150){gdT=n;gedanken()}}
 function sanZug(fen,pv){const c=new Chess(fen),o=[];for(const u of pv){const m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;o.push(de(m.san))}return o}
 function gedanken(){const box=$('denk');$('gedBtn').classList.toggle('on',denkAn);box.hidden=!denkAn||mode!=='s'||editing;
  const alt=$('pfeil');if(alt)alt.remove();if(box.hidden)return;
  if(!eng||!engOk){$('dWert').textContent='Gedanken gibt es nur mit Stockfish (Internet nötig).';$('dPlan').textContent='';return}
+ const hl=game.history().length;if(gd&&!(gd.len===hl||gd.len===hl-1)||gd&&gd.len===hl&&gd.fen!==game.fen())gd=null;
  if(!gd){$('dWert').textContent='Noch keine Gedanken – mach deinen Zug.';$('dPlan').textContent='';$('dBar').style.width='50%';return}
  const denkt=busy&&game.fen()===gd.fen;$('dKopf').textContent=denkt?`🧠 Der Computer denkt … (${gd.d} Zug${gd.d>1?'e':''} tief)`:'🧠 Letzte Gedanken des Computers';
  let w=50,txt;if(gd.mate!=null){w=gd.mate>0?100:0;txt=`${gd.mate>0?'Weiß':'Schwarz'} kann in ${Math.abs(gd.mate)} Zug${Math.abs(gd.mate)>1?'en':''} mattsetzen!`}
