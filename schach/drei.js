@@ -31,9 +31,70 @@
       kopf.geometry.translate(0, 0, -0.13); kopf.position.y = 0.17;
       return [teil(lathe([...sockel, [0.24, 0.17], [0, 0.17]])), kopf]; }
   };
+  // ---- Feine, geschnitzte Holzfiguren (nur Tablet und PC) ----
+  const FEIN = Math.min(screen.width, screen.height) >= 600;
+  function maserung(hell) {
+    const W = 256, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), d = x.createImageData(W, H), P = Math.PI * 2;
+    const A = hell ? [226, 200, 156] : [32, 24, 20], B = hell ? [186, 146, 98] : [10, 8, 7], L = hell ? [240, 222, 186] : [62, 47, 38], S = hell ? 0.55 : 0.8;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const u = i / W, v = j / H;
+      let r = Math.sin(P * 6 * u + 2.2 * Math.sin(P * (2 * u + 1.3 * v)) + 1.4 * Math.sin(P * 3 * v + P * u));
+      r = 0.5 + 0.5 * r; const fein = 0.5 + 0.5 * Math.sin(P * 37 * u + 4 * Math.sin(P * 5 * v + P * 3 * u));
+      const k = (Math.pow(r, 4) * 0.6 + fein * 0.1 + Math.random() * 0.05) * S, g = Math.pow(1 - r, 8) * 0.35, o = (j * W + i) * 4;
+      for (let n = 0; n < 3; n++) d.data[o + n] = A[n] + (B[n] - A[n]) * Math.min(1, k) + (L[n] - A[n]) * g;
+      d.data[o + 3] = 255; }
+    x.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (T.sRGBEncoding) t.encoding = T.sRGBEncoding; return t;
+  }
+  let FM = null;
+  function feinMat() {
+    if (FM) return FM; const mk = (hell) => { const t = maserung(hell), b = t.clone(); b.encoding = T.LinearEncoding; b.needsUpdate = true;
+      return new T.MeshPhysicalMaterial({ map: t, bumpMap: b, bumpScale: 0.006, roughness: hell ? 0.42 : 0.34, clearcoat: 0.45, clearcoatRoughness: 0.32, sheen: 0 }); };
+    FM = { w: mk(true), b: mk(false), aw: new T.MeshStandardMaterial({ color: 0x6b5238, roughness: 0.6 }), ab: new T.MeshStandardMaterial({ color: 0x050404, roughness: 0.5 }),
+      filz: new T.MeshStandardMaterial({ color: 0x0d2f52, roughness: 1 }) };
+    return FM;
+  }
+  const glatt = (p, n = 110) => { const k = new T.CatmullRomCurve3(p.map(([r, h]) => new T.Vector3(r, h, 0)), false, 'centripetal');
+    return new T.LatheGeometry(k.getPoints(n).map((q) => new T.Vector2(Math.max(0, q.x), q.y)), 56); };
+  const fuss = [[0, 0.012], [0.36, 0.012], [0.385, 0.03], [0.38, 0.058], [0.35, 0.072], [0.345, 0.088], [0.36, 0.1], [0.34, 0.118], [0.3, 0.13], [0.28, 0.15], [0.29, 0.168], [0.27, 0.185]];
+  const ring = (r, y, t = 0.022) => { const m = new T.Mesh(new T.TorusGeometry(r, t, 12, 56)); m.rotation.x = Math.PI / 2; m.position.y = y; return m; };
+  const kugel = (r, y) => teil(new T.SphereGeometry(r, 32, 22), y);
+  const FBAU = {
+    p: () => [teil(glatt([...fuss, [0.22, 0.23], [0.16, 0.31], [0.12, 0.4], [0.11, 0.44], [0.19, 0.47], [0.2, 0.49], [0.12, 0.51], [0.09, 0.53], [0, 0.54]])), kugel(0.145, 0.64)],
+    r: () => { const g = [teil(glatt([...fuss, [0.25, 0.24], [0.225, 0.34], [0.215, 0.5], [0.23, 0.55], [0.29, 0.58], [0.3, 0.6], [0.295, 0.7], [0.305, 0.75], [0.31, 0.78], [0.22, 0.78], [0.21, 0.72], [0, 0.72]])), ring(0.235, 0.53, 0.018)];
+      for (let i = 0; i < 6; i++) { const s = new T.Shape(), a0 = i * Math.PI / 3 + 0.12, a1 = a0 + Math.PI / 3 - 0.3;
+        s.absarc(0, 0, 0.31, a0, a1, false); s.absarc(0, 0, 0.22, a1, a0, true);
+        const m = new T.Mesh(new T.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 10 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.77; g.push(m); }
+      return g; },
+    b: () => { const mitra = teil(glatt([[0, 0.7], [0.12, 0.7], [0.165, 0.75], [0.185, 0.82], [0.17, 0.9], [0.13, 0.97], [0.07, 1.02], [0, 1.04]], 80));
+      const schlitz = new T.Mesh(new T.BoxGeometry(0.028, 0.17, 0.27)); schlitz.position.set(0.085, 0.88, 0); schlitz.rotation.z = -0.7; schlitz.userData.akzent = true;
+      return [teil(glatt([...fuss, [0.24, 0.24], [0.17, 0.32], [0.13, 0.5], [0.12, 0.6], [0.2, 0.63], [0.21, 0.65], [0.13, 0.67], [0.19, 0.69], [0.12, 0.71], [0, 0.71]])), ring(0.13, 0.48, 0.015), mitra, schlitz, kugel(0.05, 1.08)]; },
+    q: () => { const g = [teil(glatt([...fuss, [0.26, 0.25], [0.19, 0.34], [0.14, 0.6], [0.13, 0.69], [0.23, 0.72], [0.24, 0.74], [0.14, 0.76], [0.21, 0.79], [0.13, 0.82], [0.15, 0.87], [0.2, 0.95], [0.235, 1.0], [0.215, 1.02], [0.13, 0.99], [0, 0.99]])), ring(0.145, 0.55, 0.016)];
+      for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9, z = teil(new T.ConeGeometry(0.04, 0.09, 12), 1.05); z.position.x = Math.cos(a) * 0.205; z.position.z = Math.sin(a) * 0.205; g.push(z, kugel(0.024, 1.1).translateX(Math.cos(a) * 0.205).translateZ(Math.sin(a) * 0.205)); }
+      g.push(teil(glatt([[0, 0.99], [0.12, 0.99], [0.11, 1.05], [0.06, 1.1], [0, 1.11]], 40)), kugel(0.055, 1.15)); return g; },
+    k: () => { const kr = new T.Shape(), a = 0.035, b = 0.11, o = 0.17; kr.moveTo(-a, 0); kr.lineTo(a, 0); kr.lineTo(a, o - a); kr.lineTo(b - 0.03, o - a); kr.lineTo(b - 0.03, o + a); kr.lineTo(a, o + a); kr.lineTo(a, 0.26); kr.lineTo(-a, 0.26); kr.lineTo(-a, o + a); kr.lineTo(-b + 0.03, o + a); kr.lineTo(-b + 0.03, o - a); kr.lineTo(-a, o - a); kr.lineTo(-a, 0);
+      const kreuz = new T.Mesh(new T.ExtrudeGeometry(kr, { depth: 0.05, bevelEnabled: true, bevelSize: 0.018, bevelThickness: 0.018, bevelSegments: 3 })); kreuz.geometry.translate(0, 0, -0.025); kreuz.position.y = 1.13;
+      return [teil(glatt([...fuss, [0.27, 0.25], [0.2, 0.34], [0.15, 0.66], [0.14, 0.75], [0.245, 0.78], [0.255, 0.8], [0.15, 0.82], [0.22, 0.85], [0.14, 0.87], [0.16, 0.92], [0.22, 1.02], [0.235, 1.05], [0.17, 1.08], [0.09, 1.12], [0.05, 1.14], [0, 1.15]])), ring(0.155, 0.58, 0.016), kreuz]; },
+    n: () => { const s = new T.Shape();
+      s.moveTo(0.21, 0); s.quadraticCurveTo(0.25, 0.14, 0.24, 0.26); s.quadraticCurveTo(0.24, 0.46, 0.15, 0.6); s.quadraticCurveTo(0.1, 0.68, 0.06, 0.72);
+      s.lineTo(0.03, 0.8); s.lineTo(-0.01, 0.72); s.quadraticCurveTo(-0.08, 0.7, -0.14, 0.64); s.quadraticCurveTo(-0.24, 0.56, -0.32, 0.46);
+      s.quadraticCurveTo(-0.36, 0.41, -0.33, 0.37); s.quadraticCurveTo(-0.29, 0.34, -0.24, 0.36); s.lineTo(-0.2, 0.38);
+      s.quadraticCurveTo(-0.13, 0.4, -0.08, 0.34); s.quadraticCurveTo(-0.05, 0.3, -0.12, 0.2); s.quadraticCurveTo(-0.2, 0.1, -0.22, 0); s.lineTo(0.21, 0);
+      const kopf = new T.Mesh(new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelSize: 0.045, bevelThickness: 0.055, bevelSegments: 6, curveSegments: 24 }));
+      kopf.geometry.translate(0, 0, -0.08); kopf.geometry.scale(1, 1, 1); kopf.position.y = 0.2; const g = [teil(glatt([...fuss, [0.25, 0.2], [0, 0.2]], 70)), kopf];
+      for (const z of [-1, 1]) {
+        const auge = kugel(0.026, 0.79); auge.position.set(-0.11, 0.79, z * 0.125); auge.userData.akzent = true; g.push(auge);
+        const nuester = kugel(0.018, 0.62); nuester.position.set(-0.31, 0.62, z * 0.07); nuester.userData.akzent = true; g.push(nuester);
+        const ohr = teil(new T.ConeGeometry(0.04, 0.13, 14), 1.01); ohr.position.set(0.04, 1.01, z * 0.06); ohr.rotation.z = 0.25; g.push(ohr); }
+      for (let i = 0; i < 8; i++) { const k = i / 7, m = kugel(0.05, 0); m.scale.set(0.7, 1.5, 0.75); m.position.set(0.09 + k * 0.17 - k * k * 0.02, 0.93 - k * 0.55, 0); m.rotation.z = -0.5 - k * 0.3; g.push(m); }
+      return g; }
+  };
   const vorlage = {};
   function figur(t, c) {
-    const key = t + c; if (!vorlage[key]) { const g = new T.Group(); for (const m of BAU[t]()) { m.material = MAT[c]; m.castShadow = true; m.receiveShadow = true; g.add(m); } g.scale.setScalar(1.08); vorlage[key] = g; }
+    const key = t + c; if (!vorlage[key]) { const g = new T.Group();
+      if (FEIN) { const M = feinMat(); for (const m of FBAU[t]()) { m.material = m.userData.akzent ? M['a' + c] : M[c]; m.castShadow = true; m.receiveShadow = true; g.add(m); }
+        const f = new T.Mesh(new T.CylinderGeometry(0.355, 0.355, 0.012, 48), M.filz); f.position.y = 0.006; g.add(f); g.scale.setScalar(1.04); }
+      else { for (const m of BAU[t]()) { m.material = MAT[c]; m.castShadow = true; m.receiveShadow = true; g.add(m); } g.scale.setScalar(1.08); }
+      vorlage[key] = g; }
     const g = vorlage[key].clone(); if (t === 'n') g.rotation.y = c === 'w' ? 0 : Math.PI; return g;
   }
   const pos = (sq) => [('abcdefgh'.indexOf(sq[0])) - 3.5, 3.5 - (+sq[1] - 1)];
@@ -61,7 +122,7 @@
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; if (T.sRGBEncoding) renderer.outputEncoding = T.sRGBEncoding;
     wrap.appendChild(renderer.domElement);
     scene = new T.Scene(); cam = new T.PerspectiveCamera(38, 1, 0.1, 100);
-    scene.add(new T.HemisphereLight(0xffffff, 0x223344, 0.62));
+    scene.add(new T.HemisphereLight(0xffffff, 0x223344, 0.62)); if (FEIN) { const spitz = new T.DirectionalLight(0xfff1dc, 0.35); spitz.position.set(5, 6, -7); scene.add(spitz); }
     const sonne = new T.DirectionalLight(0xffffff, 0.85); sonne.position.set(-4, 10, 6); sonne.castShadow = true;
     sonne.shadow.mapSize.set(1024, 1024); Object.assign(sonne.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); sonne.shadow.bias = -0.0005; scene.add(sonne);
     const rahmen = new T.Mesh(new T.BoxGeometry(9.1, 0.35, 9.1), new T.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.6 })); rahmen.position.y = -0.2; rahmen.receiveShadow = true; scene.add(rahmen);

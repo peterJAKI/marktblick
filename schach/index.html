@@ -685,7 +685,7 @@ function kurve(l){const sv=$('kurve'),W=sv.clientWidth||600,H=200,pl=34,pr=10,pt
 $('fortBtn').onclick=fortschritt;$('fortZu').onclick=()=>$('fortDlg').close();
 
 // ===== 3D-Ansicht =====
-const LIB3=['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js','drei.js?v=1'];
+const LIB3=['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js','drei.js?v=2'];
 function skript(u){return new Promise((ok,nein)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=nein;document.head.appendChild(sc)})}
 async function d3Start(){if(d3Bereit||d3Laedt)return;d3Laedt=true;$('status').textContent='3D-Ansicht lädt …';
  try{for(const u of LIB3)await skript(u);Drei.start($('b3dWrap'),sq=>{const el=document.querySelector(`#board .sq[data-s="${sq}"]`);if(el)el.click()});d3Bereit=true}
