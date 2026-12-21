@@ -42,7 +42,8 @@ main{--bs:min(100vw - 32px,100dvh - 230px);max-width:1600px;margin:0 auto;paddin
 .sq::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#ffffff22,transparent 45%,#0000001a);pointer-events:none}
 .sq.last{box-shadow:inset 0 0 0 999px #f5c54266}
 .sq.sel{box-shadow:inset 0 0 0 999px #f5c542aa}
-.sq.chk{background:radial-gradient(circle,#ff5a5a 0,#ff5a5a55 55%,transparent 75%)}
+.sq.chk{box-shadow:inset 0 0 0 99px #ff3b3b8c}
+#mattBand{position:absolute;z-index:20;transform:translate(-50%,-50%);background:#0b2740f0;color:var(--gold);border:3px solid var(--gold);border-radius:16px;padding:12px 22px;font:700 clamp(24px,7vw,40px) Lexend,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 10px 34px #000b}#mattBand[hidden]{display:none}
 .sq.hint{box-shadow:inset 0 0 0 5px #1e6bff}
 .sq.dot::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:#0b3a5c66}
 .sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:5px solid #0b3a5c55}
@@ -216,6 +217,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <dialog id="partDlg"><h2>📂 Meine Partien</h2><div class="pl" id="pl"></div><div class="bar"><button id="partZu">Schließen</button></div></dialog>
 <dialog id="fortDlg"><h2>📈 Dein Fortschritt</h2><div id="fortInhalt"></div><div class="bar"><button id="fortZu">Schließen</button></div></dialog>
 <dialog id="anaDlg"><h2>📊 Schach-Trainer</h2><div id="anaInhalt"></div><div class="bar"><button id="anaZu">Schließen</button></div></dialog>
+<div id="mattBand" aria-hidden="true" hidden>♛ Schachmatt!</div>
 <dialog id="aufDlg"><h2 id="aufTxt">Wirklich aufgeben?</h2><div class="bar"><button class="main" id="aufNein">Weiterspielen</button><button id="aufJa">🏳 Ja, aufgeben</button></div></dialog>
 <dialog id="ende"><h2 id="etxt"></h2><div class="bar"><button class="main" id="eana">📊 Analysieren</button><button id="enew">Neues Spiel</button><button id="eclose">Schließen</button></div></dialog>
 
@@ -313,8 +315,9 @@ function moves(){const h=game.history();if(!h.length){$('moves').textContent='No
 function status(){
  let t;
  if(editing)t='Figur wählen, dann aufs Feld tippen';
+ else if(mode==='r'&&game.in_checkmate())t='♛ Schachmatt!';
  else if(mode==='r'&&lekI>=0)t='🎓 Lektion: '+LEK[lekI].n;
- else if(mode==='r')t=game.in_checkmate()?'Matt!':(()=>{const n=PZ[pzI][0],ix=katIdx(n);return`${KAT[n]} · Rätsel ${ix.indexOf(pzI)+1} von ${ix.length}`})();
+ else if(mode==='r')t=(()=>{const n=PZ[pzI][0],ix=katIdx(n);return`${KAT[n]} · Rätsel ${ix.indexOf(pzI)+1} von ${ix.length}`})();
  else if(gegner==='f'){const tu=game.turn();
   if(flag&&aufg)t=`${nam(flag)} hat aufgegeben – ${nam(ander(flag))} gewinnt!`;
   else if(flag)t=`${nam(flag)}s Zeit ist abgelaufen – ${nam(ander(flag))} gewinnt!`;
@@ -401,26 +404,29 @@ function pzList(){const g=[1,2,3,'g','s','f'].map(n=>{const{ix,R,frei}=runden(n)
  return`<h3>${n==='g'?'🎯 Taktik: Figur gewinnen<br>':''}${KAT[n]} · Runde ${r} von ${R}${frei<R?'':' (alle frei)'}</h3><div class="g">`+teil.map(i=>`<button data-i="${i}" class="${i===pzI?'cur':''} ${solved.includes(i)?'ok':''}">${ix.indexOf(i)+1}</button>`).join('')
  +(r>1?`<button data-n="${n}" data-d="-1" aria-label="Vorige Runde">◀</button>`:'')+(r<frei?`<button data-n="${n}" data-d="1" aria-label="Nächste Runde">▶</button>`:'')+'</div>'}).join('');
  tabZahl();$('pzList').innerHTML=g+`<p style="color:var(--soft);font-size:14px">${solved.length} von ${PZ.length} gelöst · Sind alle 12 einer Runde gelöst, kommen 12 neue dazu.</p>`}
-function pzLoad(i){lekI=-1;if($('lekList'))lekListe();pzI=(i+PZ.length)%PZ.length;const p=PZ[pzI];game.load(p[1]);step=0;last=sel=hint=null;busy=false;me=game.turn();flip=me==='b';{const ix=katIdx(p[0]),pos=ix.indexOf(pzI);rv[p[0]]=Math.floor(pos/12)+1;$('pzHead').textContent=`${KAT[p[0]]} · Rätsel ${pos+1}`}pm(pzAufgabe(p));pzSave();pzList();draw()}
+function pzLoad(i){mattWeg();lekI=-1;if($('lekList'))lekListe();pzI=(i+PZ.length)%PZ.length;const p=PZ[pzI];game.load(p[1]);step=0;last=sel=hint=null;busy=false;me=game.turn();flip=me==='b';{const ix=katIdx(p[0]),pos=ix.indexOf(pzI);rv[p[0]]=Math.floor(pos/12)+1;$('pzHead').textContent=`${KAT[p[0]]} · Rätsel ${pos+1}`}pm(pzAufgabe(p));pzSave();pzList();draw()}
 function aktLine(){return lekI>=0?LEK[lekI].l:PZ[pzI][2]}
 function lekText(){const L=LEK[lekI],k=Math.floor(step/2);return L.t[k]||''}
-function geloest(){if(lekI>=0){if(!lekOk.includes(lekI))lekOk.push(lekI);pzSave();lekListe();pm('🏆 '+LEK[lekI].e);sag(LEK[lekI].e,true);return}
+let mattT=0;
+function mattZeigen(){const e=$('mattBand'),b=($('board').offsetParent?$('board'):$('b3dWrap')).getBoundingClientRect();e.style.left=b.left+scrollX+b.width/2+'px';e.style.top=b.top+scrollY+b.height/2+'px';e.hidden=false;clearTimeout(mattT);mattT=setTimeout(mattWeg,2800)}
+function mattWeg(){clearTimeout(mattT);$('mattBand').hidden=true}
+function geloest(){const mt=game.in_checkmate(),M=mt?'Schachmatt! ':'';if(mt)mattZeigen();if(lekI>=0){if(!lekOk.includes(lekI))lekOk.push(lekI);pzSave();lekListe();pm('🏆 '+M+LEK[lekI].e);sag(M+LEK[lekI].e,true);return}
  const n=PZ[pzI][0],f0=runden(n).frei;if(!solved.includes(pzI))solved.push(pzI);const f1=runden(n).frei;pzSave();
- if(f1>f0){rv[n]=f1;pzList();pm('🎉 '+pzErklaer(PZ[pzI])+' Runde geschafft – 12 neue Rätsel sind da!');sag('Gelöst! Runde geschafft. Zwölf neue Rätsel sind freigeschaltet!',true)}else{const t=pzErklaer(PZ[pzI]);pzList();pm('🏆 '+t);sag(t,true)}}
+ if(f1>f0){rv[n]=f1;pzList();pm('🎉 '+M+pzErklaer(PZ[pzI])+' Runde geschafft – 12 neue Rätsel sind da!');sag(M+'Gelöst! Runde geschafft. Zwölf neue Rätsel sind freigeschaltet!',true)}else{const t=pzErklaer(PZ[pzI]);pzList();pm('🏆 '+M+t);sag(M+t,true)}}
 function pzCheck(u){const L=aktLine();
  if(game.in_checkmate()){geloest();return}
  if(u===L[step]||u===L[step]+'q'&&L[step].length===4){step++;if(step>=L.length){geloest();return}busy=true;pm('Richtig! Der Gegner antwortet …');sag('Richtig!');
   setTimeout(()=>{const d=L[step];doMove({from:d.slice(0,2),to:d.slice(2,4),promotion:d[4]});step++;busy=false;if(lekI>=0){if(step>=L.length){geloest();draw();return}const t=lekText();pm(t);sag(t,true)}else pm('Gut! Wie geht es weiter?');draw()},650);return}
  busy=true;klang('falsch');pm(lekI>=0?'Nicht ganz. '+lekText():'Nicht ganz – versuch es nochmal.');sag('Nicht ganz. Versuch es nochmal.');setTimeout(()=>{game.undo();const h=game.history({verbose:true}),m=h[h.length-1];last=m?[m.from,m.to]:null;busy=false;draw()},700)}
 function lekListe(){$('lekList').innerHTML=[[undefined,'🎓 Eröffnungsfallen &amp; Tricks'],['e','👑 Endspiele'],['o','📖 Eröffnungen']].map(([k,titel])=>`<h3>${titel}</h3><div class="lk">`+LEK.map((L,i)=>L.k!==k?'':`<button data-l="${i}" class="${i===lekI?'cur':''} ${lekOk.includes(i)?'ok':''}"><b>${L.n}</b><small>du spielst ${L.w}</small></button>`).join('')+'</div>').join('')}
-function lektLoad(i){lekI=(i+LEK.length)%LEK.length;const L=LEK[lekI];game.load(L.fen);step=0;last=sel=hint=null;busy=false;me=game.turn();flip=me==='b';$('pzHead').textContent='🎓 '+L.n;const t=lekText();pm(t);sag(t);lekListe();pzList();draw()}
+function lektLoad(i){mattWeg();lekI=(i+LEK.length)%LEK.length;const L=LEK[lekI];game.load(L.fen);step=0;last=sel=hint=null;busy=false;me=game.turn();flip=me==='b';$('pzHead').textContent='🎓 '+L.n;const t=lekText();pm(t);sag(t);lekListe();pzList();draw()}
 $('lekList').onclick=e=>{const b=e.target.closest('button[data-l]');if(b&&!busy)lektLoad(+b.dataset.l)};
 $('pzList').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;if(b.dataset.d){const n=b.dataset.n;rv[n]=(rv[n]||1)+ +b.dataset.d;pzList();return}pzLoad(+b.dataset.i)};
 $('pzNext').onclick=()=>{if(busy)return;if(lekI>=0){lektLoad(lekI+1);return}const n=PZ[pzI][0],{ix,frei}=runden(n),vis=ix.slice(0,frei*12),pos=vis.indexOf(pzI);
  const nach=[...vis.slice(pos+1),...vis.slice(0,pos+1)];pzLoad(nach.find(i=>!solved.includes(i))??nach[0])};$('pzNochmal').onclick=()=>{if(!busy)lekI>=0?lektLoad(lekI):pzLoad(pzI)};
 $('pzTipp').onclick=()=>{if(busy||game.in_checkmate())return;const d=aktLine()[step];if(!d)return;hint=[d.slice(0,2)];sel=null;pm('Tipp: Ziehe mit der markierten Figur.');draw()};
 $('pzLoes').onclick=()=>{if(busy||game.in_checkmate())return;busy=true;const L=aktLine();const go=()=>{if(step>=L.length){busy=false;pm('So geht die Lösung. Probier das nächste Rätsel!');draw();return}const d=L[step++];doMove({from:d.slice(0,2),to:d.slice(2,4),promotion:d[4]});setTimeout(go,900)};go()};
-function setMode(m){if(m===mode||busy&&mode==='r')return;aiGen++;abbruch();busy=false;cb=null;
+function setMode(m){if(m===mode||busy&&mode==='r')return;mattWeg();aiGen++;abbruch();busy=false;cb=null;
  if(m==='r'){saved={pgn:game.pgn(),me,flip};mode='r';pzLoad(pzI)}
  else{mode='s';game.reset();if(saved&&saved.pgn)game.load_pgn(saved.pgn);if(saved){me=saved.me;flip=saved.flip}const h=game.history({verbose:true}),x=h[h.length-1];last=x?[x.from,x.to]:null;sel=hint=null}
  pzSave();$('raetsel').hidden=m!=='r';$('play').hidden=m==='r';$('tSpiel').classList.toggle('on',m==='s');$('tRaetsel').classList.toggle('on',m==='r');draw();if(m==='s')maybeAI()}
