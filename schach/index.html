@@ -178,7 +178,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <button id="anaBtn">📊 Analysieren</button>
 <button id="warnBtn">⚠ Warnungen</button>
 <button id="gedBtn">🧠 Gedanken</button>
-<button id="sprBtn">🗣 Sprache</button>
+<button id="sprBtn">🔇 Sprache aus</button>
 <button id="fortBtn">📈 Fortschritt</button>
 <button id="merken">💾 Merken</button>
 <button id="partien">📂 Meine Partien</button>
@@ -485,7 +485,7 @@ $('gedBtn').onclick=()=>{denkAn=!denkAn;save();gedanken()};
 const ss=window.speechSynthesis;
 function stimmen(){if(!ss)return[];return ss.getVoices().filter(v=>/^de/i.test(v.lang))}
 function stimmListe(){const v=stimmen();$('stimme').innerHTML=v.length?v.map(x=>`<option value="${x.name.replace(/"/g,'&quot;')}">${x.name.replace(/</g,'&lt;')}</option>`).join(''):'<option value="">Standard-Stimme</option>';if(stName&&v.some(x=>x.name===stName))$('stimme').value=stName}
-function sag(t,hinten){if(!sprAn||!ss)return;try{if(!hinten)ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=stimmen().find(x=>x.name===stName)||stimmen()[0];if(v)u.voice=v;u.rate=1;ss.speak(u)}catch(e){}}
+function sag(t,hinten){if(!sprAn||!ss){try{ss&&ss.cancel()}catch(e){}return}try{if(!hinten)ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=stimmen().find(x=>x.name===stName)||stimmen()[0];if(v)u.voice=v;u.rate=1;ss.speak(u)}catch(e){}}
 const FN={k:'König',q:'Dame',r:'Turm',b:'Läufer',n:'Springer',p:'Bauer'},PR={q:'Dame',r:'Turm',b:'Läufer',n:'Springer'};
 const feld=x=>x[0].toUpperCase()+' '+x[1];
 function zugText(m){if(m.flags.includes('k'))return'Kurze Rochade';if(m.flags.includes('q'))return'Lange Rochade';let t=FN[m.piece]+(m.captured?' schlägt auf ':' nach ')+feld(m.to);if(m.promotion)t+=' und wird zur '+PR[m.promotion];return t}
@@ -497,8 +497,8 @@ function sprichZug(){if(!sprAn)return;const h=game.history({verbose:true}),m=h[h
   else if(zugN%5===0)t+=e>150?'. Ich glaube, ich stehe besser.':e<-150?'. Du stehst gerade besser, ich muss aufpassen.':'. Die Stellung ist ziemlich ausgeglichen.'}
  else if(denkAn&&gd&&gd.mate!=null&&(gd.mate>0)===(cc==='w'))t+='. Ich sehe ein Matt!';
  sag(t)}
-function sprZeigen(){$('sprBtn').classList.toggle('on',sprAn);$('sprBox').hidden=!sprAn;if(sprAn)stimmListe()}
-$('sprBtn').onclick=()=>{if(!ss){$('status').textContent='Sprache wird auf diesem Gerät nicht unterstützt';return}sprAn=!sprAn;save();sprZeigen();if(sprAn)sag('Hallo Peter! Ich spreche jetzt mit.')};
+function sprZeigen(){$('sprBtn').classList.toggle('on',sprAn);$('sprBtn').textContent=sprAn?'🗣 Sprache an':'🔇 Sprache aus';$('sprBox').hidden=!sprAn;if(sprAn)stimmListe()}
+$('sprBtn').onclick=()=>{if(!ss){$('status').textContent='Sprache wird auf diesem Gerät nicht unterstützt';return}sprAn=!sprAn;if(!sprAn)try{ss.cancel()}catch(e){}save();sprZeigen();if(sprAn)sag('Hallo Peter! Ich spreche jetzt mit.')};
 $('stimme').onchange=()=>{stName=$('stimme').value;save();sag('So klinge ich. Springer nach F 3.')};
 $('probe').onclick=()=>sag('So klinge ich. Springer nach F 3. Schach!');
 if(ss)ss.onvoiceschanged=()=>{if(sprAn)stimmListe()};sprZeigen();
