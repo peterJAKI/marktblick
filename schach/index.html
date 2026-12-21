@@ -95,7 +95,8 @@ body.fokus .uhr{padding:6px 12px}body.fokus .uhr b{font-size:26px}
 #gedBtn.on,#sprBtn.on,#warnBtn.on{background:#1f8f95}
 #status.warn{color:#ff6b6b;font-weight:700}
 #knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#knoepfe button{min-height:44px;padding:0 6px;font-size:14px;line-height:1.15}#knoepfe button[hidden]{display:none}#uebEnde,#install,#nurBrett{grid-column:1/-1}
-#anaDlg{width:min(720px,96vw);max-height:92vh}#anaInhalt{max-height:74vh;overflow:auto}
+#anaDlg,#fortDlg{width:min(720px,96vw);max-height:92vh}#fortInhalt{max-height:74vh;overflow:auto}#kurve{width:100%;display:block;margin:8px 0}
+.phz{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin:6px 0}.phb{height:14px;background:#0b2740;border-radius:7px;overflow:hidden}.phb i{display:block;height:100%;background:linear-gradient(90deg,#2bb3b8,#f5c542)}#verlaufWeg.sicher{background:#c0392b}#anaInhalt{max-height:74vh;overflow:auto}
 .anaKopf{display:flex;gap:16px;align-items:center}.anaKopf b{font:700 52px/1 Lexend,sans-serif;color:var(--gold)}.anaKopf strong{color:#fff}
 .noten{color:var(--soft)}#anaInhalt h3{color:var(--gold);margin:16px 0 8px;font-size:18px}
 .fe{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start;background:#0b2740;border-radius:12px;padding:10px;margin-bottom:10px}.fe p{margin:4px 0}.fe button{min-height:44px;padding:0 14px;border-radius:10px;border:0;background:var(--gold);color:#0b2740;font-weight:700;cursor:pointer;margin-top:6px}
@@ -176,6 +177,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <button id="warnBtn">⚠ Warnungen</button>
 <button id="gedBtn">🧠 Gedanken</button>
 <button id="sprBtn">🗣 Sprache</button>
+<button id="fortBtn">📈 Fortschritt</button>
 <button id="merken">💾 Merken</button>
 <button id="partien">📂 Meine Partien</button>
 <button id="aufbau">✎ Stellung</button>
@@ -204,6 +206,7 @@ footer{margin-top:14px;font-size:13px;color:var(--soft)}
 <dialog id="pd"><h2>Umwandeln in …</h2><div class="promo" id="pbtn"></div></dialog>
 <dialog id="merkDlg"><h2>Partie merken</h2><label for="merkName" style="color:var(--soft);font-size:14px">Name (kannst du ändern)</label><input id="merkName" maxlength="60" autocomplete="off"><div class="bar"><button class="main" id="merkOk">💾 Speichern</button><button id="merkAb">Abbrechen</button></div></dialog>
 <dialog id="partDlg"><h2>📂 Meine Partien</h2><div class="pl" id="pl"></div><div class="bar"><button id="partZu">Schließen</button></div></dialog>
+<dialog id="fortDlg"><h2>📈 Dein Fortschritt</h2><div id="fortInhalt"></div><div class="bar"><button id="fortZu">Schließen</button></div></dialog>
 <dialog id="anaDlg"><h2>📊 Schach-Trainer</h2><div id="anaInhalt"></div><div class="bar"><button id="anaZu">Schließen</button></div></dialog>
 <dialog id="ende"><h2 id="etxt"></h2><div class="bar"><button class="main" id="eana">📊 Analysieren</button><button id="enew">Neues Spiel</button><button id="eclose">Schließen</button></div></dialog>
 
@@ -418,7 +421,7 @@ document.addEventListener('fullscreenchange',()=>{$('voll').textContent=document
 load();draw();startEngine();tabZahl();if(startMode==='r')setMode('r');
 (async()=>{await idb();let lsOk=true;try{localStorage.setItem('ps_test','1');lsOk=localStorage.getItem('ps_test')==='1'}catch(e){lsOk=false}
  let wieder=false;const tt=x=>{try{return JSON.parse(x).t||0}catch(e){return -1}};
- for(const k of['ps_raetsel','ps_schach','ps_partien']){let ls=null;try{ls=localStorage.getItem(k)}catch(e){}const v=await idbGet(k);
+ for(const k of['ps_raetsel','ps_schach','ps_partien','ps_verlauf']){let ls=null;try{ls=localStorage.getItem(k)}catch(e){}const v=await idbGet(k);
   if(v&&(!ls||tt(v)>tt(ls))){try{localStorage.setItem(k,v)}catch(e){}wieder=true}else if(ls&&ls!==v)idbPut(k,ls)}
  if(wieder){try{const d=JSON.parse(localStorage.getItem('ps_raetsel')||'null');if(d){solved=d.solved||[];pzI=d.pzI||0;if(d.mode==='r'&&mode!=='r')setMode('r')}}catch(e){}if(mode==='s'){load();draw()}pzList()}
  let pers=false;try{pers=await navigator.storage?.persisted?.();if(!pers)pers=await navigator.storage?.persist?.()}catch(e){}
@@ -527,6 +530,7 @@ async function analysieren(){
   zuege.push({bot:botZ.includes(i),i,m,diff,acc,note:uci===ev[i].best?['★','Bester Zug']:n?[n[1],n[2]]:['✓','Gut'],best:ev[i].best,fen:fens[i],vorCp:sg*wert(ev[i]),nachCp:sg*wert(ev[i+1]),nachMate:ev[i+1].mate})});
  const eig=zuege.filter(z=>!z.bot);if(!eig.length)return`${frd?`<h3>${esc(wer)}</h3>`:''}<p>Alle Züge hat hier der Computer gemacht – da gibt es nichts zu bewerten. 🤖</p>`;
  const genau=eig.reduce((a,z)=>a+z.acc,0)/eig.length,[st,elo]=stufe(genau),zaehl=k=>eig.filter(z=>z.note[0]===k).length;
+ if(!frd&&eig.length>=3){const ph=(a,b)=>pAcc(eig.filter(z=>{const n=Math.floor(z.i/2)+1;return n>=a&&n<=b}).map(z=>z.acc));merkeLeistung({id:start+'|'+hv.slice(0,24).map(m=>m.san).join(' '),d:Date.now(),acc:Math.round(genau*10)/10,lv:+$('stufe').value,z:eig.length,er:ph(1,10),mi:ph(11,30),en:ph(31,999)})}
  const fehler=eig.filter(z=>z.diff>=10&&z.note[0]!=='★').sort((a,b)=>b.diff-a.diff).slice(0,3);
  const grund=z=>{const nx=hv[z.i+1];if(z.nachMate!=null&&z.nachMate*sg<0)return'Danach konnte der Gegner mattsetzen.';if(nx&&nx.captured)return`Danach konnte der Gegner ${dein} ${FN[nx.captured]} auf ${nx.to} schlagen.`;
   if(z.vorCp>100&&z.nachCp<50)return'Damit war der Vorteil weg.';const b=Math.round((z.vorCp-z.nachCp)/100);return b>=1?`Das hat etwa ${b} Bauer${b>1?'n':''} gekostet.`:'Es gab einen deutlich stärkeren Zug.'};
@@ -583,6 +587,36 @@ async function drohCheck(f){
 function warnPfeil(){if(warnung&&warnung.fen===game.fen()&&warnung.zug)pfeil(warnung.zug,'#ff4d4d')}
 $('warnBtn').onclick=()=>{warnAn=!warnAn;$('warnBtn').classList.toggle('on',warnAn);if(!warnAn)warnung=null;else warnFen='';save();draw()};
 $('warnBtn').classList.toggle('on',warnAn);
+
+// ===== Fortschritt =====
+function verlauf(){try{return(JSON.parse(localStorage.getItem('ps_verlauf')||'null')||{list:[]}).list}catch(e){return[]}}
+function verlaufSave(l){put('ps_verlauf',JSON.stringify({list:l,t:Date.now()}))}
+function merkeLeistung(r){const l=verlauf().filter(x=>x.id!==r.id);l.push(r);l.sort((a,b)=>a.d-b.d);verlaufSave(l.slice(-200))}
+const pAcc=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function fortschritt(){const l=verlauf();let h='';
+ if(l.length<2){h=`<p>Hier siehst du deinen Fortschritt, sobald du mindestens <b>2 Partien analysiert</b> hast. Bisher: ${l.length}.</p><p class="noten">So geht's: Nach jeder Partie gegen den Computer auf <b>📊 Analysieren</b> tippen – das Ergebnis kommt automatisch in deine Kurve.</p>`}
+ else{const acc=l.map(x=>x.acc),letzte=acc.slice(-5),davor=acc.slice(-10,-5),schnitt=pAcc(acc),best=Math.max(...acc),[st,elo]=stufe(pAcc(letzte));
+  const tr=davor.length?pAcc(letzte)-pAcc(davor):acc[acc.length-1]-acc[0];
+  const trTxt=Math.abs(tr)<2?'Du spielst gleichbleibend stabil.':tr>0?`Du wirst besser! 📈 +${Math.round(tr)} % gegenüber vorher.`:`Zuletzt etwas schwächer (${Math.round(tr)} %). Kein Problem – Formschwankungen sind normal.`;
+  const ph=['er','mi','en'].map(k=>pAcc(l.map(x=>x[k]).filter(v=>v!=null))),phN=['Eröffnung','Mittelspiel','Endspiel'];
+  const schw=ph.map((v,i)=>[v,i]).filter(x=>x[0]!=null).sort((a,b)=>a[0]-b[0])[0];
+  const tipp={0:'Entwickle in der Eröffnung zuerst Springer und Läufer, bring den König mit der Rochade in Sicherheit und zieh die Dame nicht zu früh heraus.',1:'Prüfe im Mittelspiel vor jedem Zug: Was droht mir? Welche Figur steht ungeschützt? Die ⚠ Warnungen helfen dir dabei.',2:'Im Endspiel wird der König zur starken Figur – bring ihn in die Mitte. Freibauern sind Gold wert, schieb sie vor. Matt-Rätsel trainieren genau das.'};
+  h=`<div class="anaKopf"><b>${Math.round(pAcc(letzte))} %</b><span>Durchschnitt deiner letzten ${letzte.length} Partien<br><strong>${st}</strong> (${elo}, grobe Schätzung)</span></div>
+  <p><b>${trTxt}</b></p><svg id="kurve" role="img" aria-label="Genauigkeit je Partie"></svg>
+  <p class="noten">${l.length} Partien · Durchschnitt ${Math.round(schnitt)} % · Bestwert ${Math.round(best)} % · goldene Linie = Trend</p>
+  <h3>Deine Stärken und Schwächen</h3>${ph.map((v,i)=>v==null?'':`<div class="phz"><span>${phN[i]}</span><div class="phb"><i style="width:${v.toFixed(0)}%"></i></div><b>${Math.round(v)} %</b></div>`).join('')}
+  ${schw?`<p><b>Tipp für ${phN[schw[1]]}:</b> ${tipp[schw[1]]}</p>`:''}
+  <div class="bar"><button id="verlaufWeg">🗑 Verlauf löschen</button></div>`}
+ $('fortInhalt').innerHTML=h;try{$('fortDlg').showModal()}catch(e){}if(l.length>=2)kurve(l);
+ const w=$('verlaufWeg');if(w)w.onclick=()=>{if(!w.classList.contains('sicher')){w.classList.add('sicher');w.textContent='Wirklich alles löschen?';return}verlaufSave([]);fortschritt()}}
+function kurve(l){const sv=$('kurve'),W=sv.clientWidth||600,H=200,pl=34,pr=10,pt=10,pb=24,n=l.length,x=i=>pl+(n<2?0:i*(W-pl-pr)/(n-1)),y=v=>pt+(100-v)*(H-pt-pb)/100;
+ let g='';for(const v of[25,50,75,100])g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#ffffff22"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#b9dce8">${v}</text>`;
+ const pts=l.map((r,i)=>`${x(i)},${y(r.acc)}`).join(' ');
+ const tr=l.map((r,i)=>{const a=l.slice(Math.max(0,i-4),i+1).map(q=>q.acc);return`${x(i)},${y(pAcc(a))}`}).join(' ');
+ const dt=ms=>{const d=new Date(ms);return`${d.getDate()}.${d.getMonth()+1}.`};
+ sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.setAttribute('height',H);
+ sv.innerHTML=g+`<polyline points="${pts}" fill="none" stroke="#2bb3b8" stroke-width="2"/><polyline points="${tr}" fill="none" stroke="#f5c542" stroke-width="3"/>`+l.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.acc)}" r="4" fill="#2bb3b8"/>`).join('')+`<text x="${pl}" y="${H-6}" font-size="11" fill="#b9dce8">${dt(l[0].d)}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="11" fill="#b9dce8">${dt(l[n-1].d)}</text>`}
+$('fortBtn').onclick=fortschritt;$('fortZu').onclick=()=>$('fortDlg').close();
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').hidden=false});
 $('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('install').hidden=true};
 addEventListener('appinstalled',()=>{$('install').hidden=true});

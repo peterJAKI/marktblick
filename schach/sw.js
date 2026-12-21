@@ -1,6 +1,6 @@
 /* Peters Schach – Service Worker: eigene Dateien und Bibliotheken für Offline-Start merken.
    HTML wird "Netz zuerst" geladen, damit Updates sofort ankommen. */
-var CACHE = 'schach-v30';
+var CACHE = 'schach-v31';
 var LIB = 'schach-libs-1';
 var LIBS = ['https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js', 'https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js'];
 var HUELLE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
