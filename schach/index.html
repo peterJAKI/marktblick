@@ -427,7 +427,7 @@ $('edOk').onclick=()=>{const v=Object.values(ed),cnt=(t,c)=>v.filter(p=>p.type==
  const t2=new Chess();if(t2.load(edFen(turn==='w'?'b':'w'))&&t2.in_check()){m.textContent=(turn==='w'?'Schwarz':'Weiß')+' steht im Schach, ist aber nicht am Zug. Ändere „Am Zug ist“.';return}
  uhrReset();game.load(fen);me=$('edMe').value;$('farbe').value=me;flip=me==='b';last=null;if(eng&&engOk)eng.postMessage('ucinewgame');show(false);save();over();maybeAI()};
 document.addEventListener('pointerdown',unlock,{once:true});
-$('ton').onclick=()=>{tonAn=!tonAn;unlock();$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';save();if(tonAn)klang('zug')};
+$('ton').onclick=()=>{tonAn=!tonAn;if(!tonAn)try{ss&&ss.cancel()}catch(e){}unlock();$('ton').textContent=tonAn?'🔊 Ton an':'🔇 Ton aus';save();if(tonAn)klang('zug')};
 $('voll').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)}catch(e){$('status').textContent='Vollbild hier gesperrt – öffne die Seite im Chrome-Browser'}};
 document.addEventListener('fullscreenchange',()=>{$('voll').textContent=document.fullscreenElement?'✕ Vollbild aus':'⛶ Vollbild'});
 
@@ -485,7 +485,7 @@ $('gedBtn').onclick=()=>{denkAn=!denkAn;save();gedanken()};
 const ss=window.speechSynthesis;
 function stimmen(){if(!ss)return[];return ss.getVoices().filter(v=>/^de/i.test(v.lang))}
 function stimmListe(){const v=stimmen();$('stimme').innerHTML=v.length?v.map(x=>`<option value="${x.name.replace(/"/g,'&quot;')}">${x.name.replace(/</g,'&lt;')}</option>`).join(''):'<option value="">Standard-Stimme</option>';if(stName&&v.some(x=>x.name===stName))$('stimme').value=stName}
-function sag(t,hinten){if(!sprAn||!ss){try{ss&&ss.cancel()}catch(e){}return}try{if(!hinten)ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=stimmen().find(x=>x.name===stName)||stimmen()[0];if(v)u.voice=v;u.rate=1;ss.speak(u)}catch(e){}}
+function sag(t,hinten){if(!sprAn||!tonAn||!ss){try{ss&&ss.cancel()}catch(e){}return}try{if(!hinten)ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=stimmen().find(x=>x.name===stName)||stimmen()[0];if(v)u.voice=v;u.rate=1;ss.speak(u)}catch(e){}}
 const FN={k:'König',q:'Dame',r:'Turm',b:'Läufer',n:'Springer',p:'Bauer'},PR={q:'Dame',r:'Turm',b:'Läufer',n:'Springer'};
 const feld=x=>x[0].toUpperCase()+' '+x[1];
 function zugText(m){if(m.flags.includes('k'))return'Kurze Rochade';if(m.flags.includes('q'))return'Lange Rochade';let t=FN[m.piece]+(m.captured?' schlägt auf ':' nach ')+feld(m.to);if(m.promotion)t+=' und wird zur '+PR[m.promotion];return t}
