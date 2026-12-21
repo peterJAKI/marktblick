@@ -505,7 +505,7 @@ $('pl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=+b.
 // ===== Schach-Trainer =====
 
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-function analyse(fen){return new Promise(res=>{ana={res,fen,last:{cp:0,mate:null}};suche=true;eng.postMessage('setoption name Skill Level value 20');eng.postMessage('position fen '+fen);eng.postMessage('go depth 11 movetime 700')})}
+function analyse(fen){{const t=new Chess();if(t.load(fen)&&t.game_over()){const tu=fen.split(' ')[1];return Promise.resolve(t.in_checkmate()?{cp:tu==='w'?-2000:2000,mate:null,best:''}:{cp:0,mate:null,best:''})}}return new Promise(res=>{ana={res,fen,last:{cp:0,mate:null}};suche=true;eng.postMessage('setoption name Skill Level value 20');eng.postMessage('position fen '+fen);eng.postMessage('go depth 11 movetime 700')})}
 function anaInfo(l){const t=l.split(' '),g=k=>t.indexOf(k);if(l.startsWith('info')&&l.includes(' score ')){const mp=g('multipv');if(mp>=0&&t[mp+1]!=='1')return;const si=g('score'),v=+t[si+2],sg=ana.fen.split(' ')[1]==='w'?1:-1;ana.last=t[si+1]==='cp'?{cp:v*sg,mate:null}:{cp:null,mate:v*sg}}
  else if(l.startsWith('bestmove')){suche=false;const a=ana;ana=null;a.res({...a.last,best:t[1]})}}
 const wert=e=>e.mate!=null?(e.mate>0?1:-1)*(10000-Math.abs(e.mate)*100):Math.max(-2000,Math.min(2000,e.cp));
@@ -527,7 +527,7 @@ async function analysieren(){
   zuege.push({bot:botZ.includes(i),i,m,diff,acc,note:uci===ev[i].best?['★','Bester Zug']:n?[n[1],n[2]]:['✓','Gut'],best:ev[i].best,fen:fens[i],vorCp:sg*wert(ev[i]),nachCp:sg*wert(ev[i+1]),nachMate:ev[i+1].mate})});
  const eig=zuege.filter(z=>!z.bot);if(!eig.length)return`${frd?`<h3>${esc(wer)}</h3>`:''}<p>Alle Züge hat hier der Computer gemacht – da gibt es nichts zu bewerten. 🤖</p>`;
  const genau=eig.reduce((a,z)=>a+z.acc,0)/eig.length,[st,elo]=stufe(genau),zaehl=k=>eig.filter(z=>z.note[0]===k).length;
- const fehler=eig.filter(z=>z.diff>=10).sort((a,b)=>b.diff-a.diff).slice(0,3);
+ const fehler=eig.filter(z=>z.diff>=10&&z.note[0]!=='★').sort((a,b)=>b.diff-a.diff).slice(0,3);
  const grund=z=>{const nx=hv[z.i+1];if(z.nachMate!=null&&z.nachMate*sg<0)return'Danach konnte der Gegner mattsetzen.';if(nx&&nx.captured)return`Danach konnte der Gegner ${dein} ${FN[nx.captured]} auf ${nx.to} schlagen.`;
   if(z.vorCp>100&&z.nachCp<50)return'Damit war der Vorteil weg.';const b=Math.round((z.vorCp-z.nachCp)/100);return b>=1?`Das hat etwa ${b} Bauer${b>1?'n':''} gekostet.`:'Es gab einen deutlich stärkeren Zug.'};
  const besserSan=z=>{const t=new Chess(z.fen);const r=t.move({from:z.best.slice(0,2),to:z.best.slice(2,4),promotion:z.best[4]});return r?de(r.san):z.best};
