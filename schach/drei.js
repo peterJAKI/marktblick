@@ -114,7 +114,7 @@
   }
 
   function render() { if (renderer) renderer.render(scene, cam); }
-  function kamera(flip) { const s = flip ? -1 : 1; cam.position.set(0, 11.6, 10.4 * s); ctrl.target.set(0, 0, 0.45 * s); ctrl.update(); }
+  function kamera(flip) { const s = flip ? -1 : 1, k = Math.max(0.8, Math.min(1, 1 - (cam.aspect - 1) * 0.75)); cam.position.set(0, 11.6 * k, 10.4 * s * k); ctrl.target.set(0, 0, 0.45 * s); ctrl.update(); }
 
   function start(el, cb) {
     wrap = el; klick = cb;
@@ -141,7 +141,7 @@
     });
     new ResizeObserver(groesseAnpassen).observe(wrap); groesseAnpassen();
   }
-  function groesseAnpassen() { const w = wrap.clientWidth, h = wrap.clientHeight || w; if (!w || (w === groesse && h)) { render(); return; } groesse = w; renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%'; cam.aspect = w / h; cam.updateProjectionMatrix(); render(); }
+  function groesseAnpassen() { const w = wrap.clientWidth, h = wrap.clientHeight || w; if (!w || (w + 'x' + h === groesse)) { render(); return; } groesse = w + 'x' + h; renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%'; const alt = cam.aspect; cam.aspect = w / h; cam.updateProjectionMatrix(); if (Math.abs(alt - cam.aspect) > 0.04 && flipAlt !== null) kamera(flipAlt); render(); }
 
   const markMat = (farbe, op) => new T.MeshBasicMaterial({ color: farbe, transparent: true, opacity: op, depthWrite: false });
   function feld(sq, farbe, op) { const [x, z] = pos(sq); const m = new T.Mesh(new T.PlaneGeometry(1, 1), markMat(farbe, op)); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.005, z); markGruppe.add(m); }
